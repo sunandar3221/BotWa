@@ -152,3 +152,49 @@ export async function mediaToOpusAudio(inputBuffer, inputExt = 'mp4', maxDuratio
         await Promise.allSettled([fs.unlink(inPath), fs.unlink(outPath)]);
     }
 }
+
+/**
+ * Mengonversi stiker WebP menjadi gambar PNG.
+ */
+export async function stickerToImage(webpBuffer) {
+    const inPath = tempFile('webp');
+    const outPath = tempFile('png');
+
+    try {
+        await fs.writeFile(inPath, webpBuffer);
+        await execFileAsync(ffmpegPath, ['-y', '-i', inPath, '-vframes', '1', outPath]);
+        return await fs.readFile(outPath);
+    } finally {
+        await Promise.allSettled([fs.unlink(inPath), fs.unlink(outPath)]);
+    }
+}
+
+/**
+ * Mengganti watermark (packname & author) pada stiker WebP yang sudah ada.
+ */
+export async function changeStickerExif(webpBuffer, packname = 'BotWa', author = 'Sunandar') {
+    return await addStickerExif(webpBuffer, packname, author);
+}
+
+/**
+ * Mengonversi video/audio menjadi file audio MP3.
+ */
+export async function mediaToMp3(inputBuffer, inputExt = 'mp4') {
+    const inPath = tempFile(inputExt);
+    const outPath = tempFile('mp3');
+
+    try {
+        await fs.writeFile(inPath, inputBuffer);
+        await execFileAsync(ffmpegPath, [
+            '-y',
+            '-i', inPath,
+            '-vn',
+            '-c:a', 'libmp3lame',
+            '-b:a', '128k',
+            outPath
+        ]);
+        return await fs.readFile(outPath);
+    } finally {
+        await Promise.allSettled([fs.unlink(inPath), fs.unlink(outPath)]);
+    }
+}

@@ -134,3 +134,40 @@ export async function mediaToOpusAudio(inputBuffer, inputExt = 'mp4', maxDuratio
         await Promise.allSettled([fs.unlink(inPath), fs.unlink(outPath)]);
     }
 }
+
+export async function stickerToImage(webpBuffer) {
+    const inPath = tempFile('webp');
+    const outPath = tempFile('png');
+
+    try {
+        await fs.writeFile(inPath, webpBuffer);
+        await execFileAsync(getFfmpegPath(), ['-y', '-i', inPath, '-vframes', '1', outPath]);
+        return await fs.readFile(outPath);
+    } finally {
+        await Promise.allSettled([fs.unlink(inPath), fs.unlink(outPath)]);
+    }
+}
+
+export async function changeStickerExif(webpBuffer, packname = 'BotWa', author = 'Sunandar') {
+    return await addStickerExif(webpBuffer, packname, author);
+}
+
+export async function mediaToMp3(inputBuffer, inputExt = 'mp4') {
+    const inPath = tempFile(inputExt);
+    const outPath = tempFile('mp3');
+
+    try {
+        await fs.writeFile(inPath, inputBuffer);
+        await execFileAsync(getFfmpegPath(), [
+            '-y',
+            '-i', inPath,
+            '-vn',
+            '-c:a', 'libmp3lame',
+            '-b:a', '128k',
+            outPath
+        ]);
+        return await fs.readFile(outPath);
+    } finally {
+        await Promise.allSettled([fs.unlink(inPath), fs.unlink(outPath)]);
+    }
+}

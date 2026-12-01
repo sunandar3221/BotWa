@@ -4,6 +4,7 @@ import org.json.JSONObject
 
 object NodeBridge {
     init {
+        System.loadLibrary("c++_shared")
         System.loadLibrary("node")
         System.loadLibrary("native-lib")
     }

@@ -126,7 +126,7 @@ class BotForegroundService : Service() {
     }
 
     private fun extractAssetsIfNeeded(targetDir: File) {
-        val marker = File(targetDir, ".version_1")
+        val marker = File(targetDir, ".version_2")
         if (marker.exists()) return
 
         if (targetDir.exists()) {
