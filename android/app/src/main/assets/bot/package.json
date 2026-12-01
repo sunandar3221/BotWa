@@ -1,0 +1,14 @@
+{
+  "name": "botwa-android",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "android-entry.js",
+  "author": "Sunandar",
+  "license": "AGPL-3.0-only",
+  "dependencies": {
+    "@hapi/boom": "^10.0.1",
+    "@whiskeysockets/baileys": "6.7.8",
+    "node-webpmux": "^3.1.7",
+    "pino": "^9.6.0"
+  }
+}
