@@ -14,6 +14,8 @@ import { handleIncomingMessage } from './handler.js';
 
 applyAudioStickerPatch();
 
+const botStartTimeSec = Math.floor(Date.now() / 1000);
+
 const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
 const ask = (q) => new Promise((resolve) => rl.question(q, resolve));
 
@@ -139,7 +141,7 @@ async function startBot() {
     sock.ev.on('messages.upsert', async ({ messages, type }) => {
         if (type !== 'notify') return;
         for (const msg of messages) {
-            await handleIncomingMessage(sock, msg);
+            await handleIncomingMessage(sock, msg, botStartTimeSec);
         }
     });
 }

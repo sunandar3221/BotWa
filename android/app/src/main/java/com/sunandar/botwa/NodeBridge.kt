@@ -12,6 +12,12 @@ object NodeBridge {
     external fun startNodeWithArguments(arguments: Array<String>): Int
 
     @JvmStatic
+    fun onNativeLogBytes(bytes: ByteArray) {
+        val line = String(bytes, Charsets.UTF_8)
+        onNativeLog(line)
+    }
+
+    @JvmStatic
     fun onNativeLog(line: String) {
         if (line.startsWith("[BOTWA_EVENT]")) {
             val rawJson = line.removePrefix("[BOTWA_EVENT]").trim()

@@ -1,4 +1,4 @@
-name: Build & Release Android APK
+name: Build, Test & Release Android APK
 
 on:
   push:
@@ -56,10 +56,16 @@ jobs:
           chmod 755 android/app/src/main/jniLibs/arm64-v8a/libffmpeg.so
           ls -lh android/app/src/main/jniLibs/arm64-v8a/libffmpeg.so
 
-      - name: Install Node.js bot dependencies for Android assets
+      - name: Install & Test Node.js bot for Android assets
         working-directory: android/app/src/main/assets/bot
         run: |
           npm install --omit=dev --no-audit --no-fund
+          node --check android-entry.js
+          node --check handler.js
+          node --check sticker.js
+          node --check brat.js
+          node --check audio-sticker-patch.js
+          node -e "import('./handler.js').then(async ({handleIncomingMessage}) => { let called = false; const fakeSock = { sendMessage: async () => { called = true; } }; const now = Math.floor(Date.now() / 1000); await handleIncomingMessage(fakeSock, { key: { fromMe: false, remoteJid: '123@s.whatsapp.net' }, messageTimestamp: now - 120, message: { conversation: '.ping' } }, now); if (called) { console.error('Old message should be ignored!'); process.exit(1); } console.log('Old message filter OK'); })"
 
       - name: Generate Release Signing Keystore
         run: |
@@ -75,15 +81,26 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      - name: Run Android Unit Tests
+        working-directory: android
+        run: |
+          gradle testDebugUnitTest --no-daemon
+
       - name: Build Release APK
         working-directory: android
         run: |
           gradle assembleRelease --no-daemon
 
-      - name: Prepare APK artifact
+      - name: Verify APK Native Libraries & Assets
         run: |
           mkdir -p dist
           cp android/app/build/outputs/apk/release/app-release.apk dist/BotWa-Android-arm64.apk
+          APK_LIST=$(unzip -l dist/BotWa-Android-arm64.apk)
+          echo "$APK_LIST" | grep -q "lib/arm64-v8a/libc++_shared.so"
+          echo "$APK_LIST" | grep -q "lib/arm64-v8a/libnode.so"
+          echo "$APK_LIST" | grep -q "lib/arm64-v8a/libffmpeg.so"
+          echo "$APK_LIST" | grep -q "lib/arm64-v8a/libnative-lib.so"
+          echo "$APK_LIST" | grep -q "assets/bot/android-entry.js"
           ls -lh dist/BotWa-Android-arm64.apk
 
       - name: Publish GitHub Release
@@ -92,7 +109,7 @@ jobs:
           tag_name: v1.0.${{ github.run_number }}
           name: BotWa Android v1.0.${{ github.run_number }}
           body: |
-            Build otomatis **BotWa Android (arm64-v8a)** — hosting bot WhatsApp stiker video & stiker audio langsung di Android (mendukung Pairing Code & QR Code).
+            Build & test otomatis **BotWa Android (arm64-v8a)** — hosting bot WhatsApp stiker video, stiker audio, dan Brat langsung di Android (Jetpack Compose UI, Pairing Code & QR Code).
 
             Lisensi: **GNU AGPL-3.0** (lihat [LICENSE](LICENSE)).
           files: dist/BotWa-Android-arm64.apk

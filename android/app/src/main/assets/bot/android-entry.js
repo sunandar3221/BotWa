@@ -1,3 +1,5 @@
+import path from 'path';
+import { fileURLToPath } from 'url';
 import makeWASocket, {
     useMultiFileAuthState,
     DisconnectReason,
@@ -10,7 +12,13 @@ import pino from 'pino';
 import { applyAudioStickerPatch } from './audio-sticker-patch.js';
 import { handleIncomingMessage } from './handler.js';
 
+try {
+    process.chdir(path.dirname(fileURLToPath(import.meta.url)));
+} catch {}
+
 applyAudioStickerPatch();
+
+const botStartTimeSec = Math.floor(Date.now() / 1000);
 
 function emitEvent(payload) {
     console.log(`[BOTWA_EVENT]${JSON.stringify(payload)}`);
@@ -105,7 +113,7 @@ async function startBot() {
     sock.ev.on('messages.upsert', async ({ messages, type }) => {
         if (type !== 'notify') return;
         for (const msg of messages) {
-            await handleIncomingMessage(sock, msg);
+            await handleIncomingMessage(sock, msg, botStartTimeSec);
         }
     });
 }

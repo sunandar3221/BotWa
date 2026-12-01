@@ -103,8 +103,13 @@ function formatUptime(ms) {
     return `${h}j ${m}m ${s}d`;
 }
 
-export async function handleIncomingMessage(sock, msg) {
+export async function handleIncomingMessage(sock, msg, botStartTimeSec = 0) {
     if (!msg.message || msg.key.fromMe) return;
+
+    const msgTs = Number(msg.messageTimestamp || 0);
+    if (botStartTimeSec > 0 && msgTs > 0 && msgTs < botStartTimeSec - 5) {
+        return; // Abaikan pesan lama sebelum bot dijalankan
+    }
 
     const jid = msg.key.remoteJid;
     if (!jid || jid === 'status@broadcast') return;
