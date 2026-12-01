@@ -22,7 +22,9 @@ Bot WhatsApp berbasis `@whiskeysockets/baileys` dan `ffmpeg-static` untuk mengub
    - `2` untuk **QR Code** (scan QR yang muncul di terminal).
 
 ## Lisensi
-Proyek ini dilisensikan di bawah **Sunandar Strict Open License (SSOL v1.0)** — lihat file [LICENSE](LICENSE).
+Proyek ini dilisensikan di bawah **Sunandar Strict Open License (SSOL v1.1)** — lihat file [LICENSE](LICENSE).
 - Berbasis fondasi copyleft ketat **AGPL-3.0**.
-- Menutup celah pemisahan layanan via API/microservice/wrapper (wajib membuka seluruh source code sistem gabungan jika dijalankan sebagai layanan jaringan/API).
-- Melarang keras penghapusan, penyembunyian, atau pengubahan kredit penulis asli (**Sunandar**).
+- **API Publik diperbolehkan**; yang wajib dibuka source code-nya adalah **Bot / Bot API Service** yang menjalankan atau membungkus Program ini.
+- **Kompatibel** untuk digabungkan dengan proyek berlisensi AGPL-3.0, GPL-3.0, MIT, Apache-2.0, BSD, dan ISC.
+- **Anti penghapusan kredit**: wajib menjaga kredit penulis asli (**Sunandar**).
+- **Pemulihan hak kapanpun**: jika pernah melanggar lalu memperbaiki dan mematuhi seluruh isi lisensi, hak penggunaan otomatis pulih kembali.
