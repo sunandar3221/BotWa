@@ -184,7 +184,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
         android:gravity="center"
-        android:text="BotWa by Sunandar — AGPL-3.0 + Sunandar Additional Terms"
+        android:text="BotWa by Sunandar — GNU AGPL-3.0"
         android:textColor="#6B7280"
         android:textSize="11sp" />
 

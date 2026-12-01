@@ -26,7 +26,7 @@ Kirim/reply video atau audio dengan caption:
 • \`.tovn\` atau \`.toaudio\`
 
 Ketik \`.menu\` atau \`.help\` untuk melihat panduan ini lagi.
-_BotWa by Sunandar (AGPL-3.0 + Additional Terms)_`;
+_BotWa by Sunandar (AGPL-3.0)_`;
 
 function extractCommandAndMedia(msg) {
     const m = msg.message;
