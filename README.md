@@ -22,9 +22,11 @@ Bot WhatsApp berbasis `@whiskeysockets/baileys` dan `ffmpeg-static` untuk mengub
    - `2` untuk **QR Code** (scan QR yang muncul di terminal).
 
 ## Lisensi
-Proyek ini dilisensikan di bawah **Sunandar Strict Open License (SSOL v1.1)** — lihat file [LICENSE](LICENSE).
-- Berbasis fondasi copyleft ketat **AGPL-3.0**.
-- **API Publik diperbolehkan**; yang wajib dibuka source code-nya adalah **Bot / Bot API Service** yang menjalankan atau membungkus Program ini.
-- **Kompatibel** untuk digabungkan dengan proyek berlisensi AGPL-3.0, GPL-3.0, MIT, Apache-2.0, BSD, dan ISC.
-- **Anti penghapusan kredit**: wajib menjaga kredit penulis asli (**Sunandar**).
-- **Pemulihan hak kapanpun**: jika pernah melanggar lalu memperbaiki dan mematuhi seluruh isi lisensi, hak penggunaan otomatis pulih kembali.
+Proyek ini dilisensikan di bawah **Sunandar Strict Open License (SSOL v1.2)** — lihat file lengkap [LICENSE](LICENSE).
+- **Fondasi Copyleft Ketat (AGPL-3.0)**: Semua modifikasi dan layanan backend/bot wajib tetap open-source di bawah SSOL v1.2.
+- **Batas Tegas API Publik vs Bot API (Pasal 1.4, 1.5, & 3)**:
+  - Menjalankan Program ini sebagai **Bot API Service** (termasuk memisahkannya ke container Docker, microservice, webhook, atau HTTP/IPC lokal yang dipanggil backend lain) **wajib membuka seluruh source code** sistem backend/wrapper-nya di bawah SSOL v1.2.
+  - **Independent External Client** (aplikasi klien terpisah/frontend/pihak ketiga yang hanya memanggil endpoint API publik yang server Bot API-nya sudah open-source) diperbolehkan tanpa harus ikut berlisensi SSOL.
+- **Kompatibilitas Satu Arah (Pasal 5)**: Library berlisensi MIT, ISC, BSD, Apache-2.0, GPL-3.0, atau AGPL-3.0 boleh dipakai *di dalam* proyek ini, tetapi kode proyek ini **tidak boleh** dimasukkan ke proyek closed-source atau proyek MIT/BSD/Apache tanpa mengikuti SSOL v1.2.
+- **Kredit Wajib Jelas (Pasal 4)**: Nama **Sunandar** wajib tetap ada di header source code, `LICENSE`, `package.json`, `README.md`, output `.menu`/`.help` bot, dan halaman info layanan API.
+- **Pemulihan Hak Kapanpun (Pasal 6)**: Pelanggar yang memperbaiki kesalahannya dan kembali patuh 100% terhadap lisensi akan mendapatkan haknya kembali secara otomatis, kapanpun.

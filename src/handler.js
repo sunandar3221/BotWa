@@ -25,7 +25,8 @@ Bot akan mengubah video menjadi *stiker bersuara* (stiker yang langsung bisa dip
 Kirim/reply video atau audio dengan caption:
 • \`.tovn\` atau \`.toaudio\`
 
-Ketik \`.menu\` atau \`.help\` untuk melihat panduan ini lagi.`;
+Ketik \`.menu\` atau \`.help\` untuk melihat panduan ini lagi.
+_BotWa by Sunandar (SSOL v1.2)_`;
 
 /**
  * Mengambil teks perintah dan target pesan media (langsung atau dari reply/quoted).

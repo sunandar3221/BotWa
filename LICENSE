@@ -1,134 +1,119 @@
 SUNANDAR STRICT OPEN LICENSE (SSOL)
-Version 1.1 — December 2026
+Version 1.2 — December 2026
 Copyright (c) 2026 Sunandar. All rights reserved.
 
 ================================================================================
-PREAMBLE AND FOUNDATION
+PREAMBLE AND LEGAL STRUCTURE
 ================================================================================
-This License is founded upon the principles and strong-copyleft structure of
-the GNU Affero General Public License, Version 3.0 (AGPL-3.0), tailored to be
-clear, unambiguous, and fair:
-1. Public/external APIs are permitted; source-code disclosure is required
-   specifically for the Bot / Program itself and any Bot API service operating
-   the Program.
-2. Original author credits (Sunandar) must never be removed or obscured.
-3. Compatible with major open-source licenses.
-4. Anyone who previously violated this License may regain their rights at any
+This License incorporates the strong-copyleft principles of the GNU Affero
+General Public License, Version 3.0 (AGPL-3.0), supplemented by explicit,
+non-ambiguous technical definitions and Additional Terms regarding:
+1. Exact technical boundary between a "Bot API Service" (must be open-source)
+   and an "Independent External Client" calling a public API (permitted).
+2. Strictly one-way inbound compatibility with permissive open-source licenses.
+3. Exact locations where author attribution ("Sunandar") must be preserved.
+4. Unlimited right to cure: any past violator may regain license rights at any
    time upon returning to full compliance.
 
 ================================================================================
-1. DEFINITIONS
+1. EXACT DEFINITIONS (NO GRAY AREAS)
 ================================================================================
 1.1 "Copyright Holder" means Sunandar, the original author of the Program.
-1.2 "Program" means the original software, source code, documentation, and
-    associated files distributed under this License.
-1.3 "Modified Version" means any work based on, derived from, or modifying
-    any portion of the Program.
-1.4 "You" or "Licensee" means any individual, company, organization, or legal
-    entity exercising permissions granted by this License.
-1.5 "Bot API Service" means any bot, backend, microservice, webhook, wrapper,
-    or API endpoint that directly runs, wraps, or exposes the Program's (or
-    Modified Version's) functionality over a network.
-1.6 "External Public API" means a general public API or independent client
-    application that is separate from the Program's codebase and merely calls
-    or interacts with a standard public interface without wrapping or
-    substituting for the Program's source code.
-1.7 "Corresponding Source" means the complete, buildable, human-readable source
-    code (including scripts, configuration schemas, build files, and dependency
-    manifests) required to build, install, and run the Program, Modified
-    Version, or Bot API Service, excluding standard operating system libraries
-    and publicly available third-party packages.
+1.2 "Program" means this software, its source code, documentation, and files.
+1.3 "Modified Version" means any work that modifies, translates, adapts, or
+    incorporates any part of the Program's source code.
+1.4 "Bot API Service" means ANY server, backend, bot, microservice, Docker
+    container, serverless function, webhook receiver, proxy, or local/internal
+    HTTP/IPC/RPC wrapper that:
+    (a) executes the Program or a Modified Version; OR
+    (b) communicates with the Program over localhost, IPC, Unix sockets,
+        internal container networks, or private backend infrastructure in
+        order to expose, relay, or monetize the Program's features.
+1.5 "Independent External Client" means a separate end-user application (such
+    as a browser frontend, mobile app, or unrelated third-party system) that
+    is NOT part of the backend infrastructure running the Program, and only
+    sends standard requests to a publicly documented Public API endpoint whose
+    server-side Bot API Service source code is already publicly disclosed
+    under this License.
+1.6 "Corresponding Source" means the complete, buildable, human-readable source
+    code (including all wrapper code, API handlers, configuration schemas,
+    Dockerfiles/build scripts, and dependency manifests) required to build and
+    run the Program, Modified Version, or Bot API Service.
 
 ================================================================================
-2. GRANT OF PERMISSIONS (AGPL-3.0 FOUNDATION)
+2. GRANT OF PERMISSIONS
 ================================================================================
-Subject to compliance with this License, the Copyright Holder grants You a
-worldwide, royalty-free, non-exclusive license to:
-(a) Use, run, and study the Program;
-(b) Modify the Program and create Modified Versions; and
-(c) Copy and distribute the Program or Modified Versions,
-provided that the Program and any Modified Version remain licensed under this
-Sunandar Strict Open License (SSOL) v1.1.
+Subject to strict compliance with Sections 3, 4, 5, and 6, the Copyright Holder
+grants You a worldwide, royalty-free, non-exclusive license to use, study,
+modify, copy, and distribute the Program and Modified Versions, provided that
+the Program, every Modified Version, and every Bot API Service remain licensed
+under this exact SSOL v1.2.
 
 ================================================================================
-3. API USAGE & SOURCE DISCLOSURE (PUBLIC API ALLOWED; BOT API MUST BE OPEN)
+3. NETWORK COPYLEFT & API BOUNDARY (CLOSED LOOPHOLE)
 ================================================================================
-3.1 External Public APIs Allowed:
-    Calling, integrating, or exposing External Public APIs is ALLOWED without
-    requiring unrelated external client applications or separate third-party
-    systems to be licensed under SSOL.
+3.1 Bot API Service Must Disclose Full Source:
+    If You operate, host, or deploy the Program, a Modified Version, or ANY
+    Bot API Service (including running the Program in a separate container or
+    process and calling it from another backend service via HTTP, gRPC,
+    WebSocket, queue, or CLI), the ENTIRE Bot API Service (both the Program and
+    all backend/wrapper services communicating with it to deliver the service)
+    is deemed a single combined work under this License. You MUST prominently
+    provide all users and API consumers immediate, free-of-charge access to the
+    complete Corresponding Source of the entire Bot API Service under SSOL v1.2.
 
-3.2 Mandatory Disclosure for Bot API / Program Network Services:
-    If You run, host, or deploy the Program or a Modified Version as a bot or
-    as a Bot API Service (including wrapping the Program in an API, proxy,
-    webhook, or microservice to provide the Program's features over a network),
-    You MUST prominently and continuously provide all users and consumers of
-    that Bot / Bot API Service immediate, free-of-charge access to download
-    the complete Corresponding Source of the Program, Modified Version, and the
-    Bot API Service wrapper itself under this License.
-
-================================================================================
-4. MANDATORY ATTRIBUTION (NO CREDIT REMOVAL)
-================================================================================
-4.1 Preservation of All Credits:
-    You MUST preserve intact, without deletion, truncation, minimization, or
-    obscuration:
-    (a) All original copyright notices ("Copyright (c) 2026 Sunandar");
-    (b) All license notices and this full LICENSE file;
-    (c) All author attribution headers in source code files; and
-    (d) Visible attribution in user-facing interfaces (such as bot help/menu
-        output, CLI banners, or service info, where present).
-
-4.2 Prohibition on Misrepresentation:
-    You SHALL NOT remove Sunandar's name, replace Sunandar's name with Your
-    own name as the original author, or imply that the original Program was
-    authored by anyone other than Sunandar.
-
-4.3 Modified Version Attribution Format:
-    If You distribute or host a Modified Version, You must state clearly what
-    You changed and keep a clear, prominent statement:
-    "Based on original work by Sunandar under the Sunandar Strict Open License (SSOL v1.1)."
+3.2 Independent External Clients Exempted:
+    Once the operator of a Public API has complied with Section 3.1 by
+    publishing the complete Corresponding Source of the Bot API Service, an
+    Independent External Client (as strictly defined in Section 1.5) calling
+    that Public API over the public internet is NOT required to be licensed
+    under SSOL v1.2.
 
 ================================================================================
-5. COMPATIBILITY WITH OTHER OPEN-SOURCE LICENSES
+4. MANDATORY ATTRIBUTION (EXACT CREDIT LOCATIONS)
 ================================================================================
-5.1 Compatible Licenses:
-    You are permitted to combine, link, or integrate the Program with other
-    code licensed under compatible open-source licenses, specifically:
-    - GNU Affero General Public License v3.0 (AGPL-3.0)
-    - GNU General Public License v3.0 (GPL-3.0)
-    - MIT License
-    - Apache License 2.0
-    - BSD 2-Clause / BSD 3-Clause Licenses
-    - ISC License
+You MUST preserve and NOT delete, hide, truncate, or replace the Copyright
+Holder's attribution ("Sunandar") in ALL of the following exact locations:
+(a) Source code copyright headers and this full LICENSE file;
+(b) Package/project metadata ("author": "Sunandar" in package.json and README);
+(c) The bot's user-facing help/menu command output (e.g., `.menu` / `.help`
+    must retain a visible credit line attributing Sunandar); and
+(d) The public source-code notice/link of any hosted Bot API Service.
 
-5.2 Conditions of Compatibility:
-    When combining with works under the licenses listed in Section 5.1:
-    (a) Those external components may retain their respective original licenses;
-    (b) The Program and your direct modifications to the Program remain governed
-        by SSOL v1.1; and
-    (c) All attribution requirements in Section 4 (preserving Sunandar's
-        credits) MUST still be honored.
+If You create a Modified Version, You may add Your own name as modifier while
+keeping the prominent notice:
+"Based on original work by Sunandar under the Sunandar Strict Open License (SSOL v1.2)."
+
+================================================================================
+5. ONE-WAY LICENSE COMPATIBILITY
+================================================================================
+5.1 Inbound Compatibility (Permitted):
+    You MAY include or depend on third-party libraries licensed under MIT,
+    ISC, BSD-2-Clause, BSD-3-Clause, Apache-2.0, GPL-3.0, or AGPL-3.0 inside
+    a project governed by SSOL v1.2. Those third-party libraries retain their
+    original licenses, while the combined project as a whole is governed by
+    SSOL v1.2.
+
+5.2 No Outbound Relicensing (Strictly Prohibited):
+    Compatibility is strictly ONE-WAY. You MAY NOT take code from this
+    Program and relicense it under MIT, BSD, Apache-2.0, ISC, or any
+    proprietary/closed-source license. Any project that incorporates code from
+    this Program MUST release the entire combined work under SSOL v1.2.
 
 ================================================================================
 6. TERMINATION & UNLIMITED RIGHT TO CURE (REINSTATEMENT ANYTIME)
 ================================================================================
-6.1 Suspension Upon Breach:
+6.1 Suspension While Non-Compliant:
     If You violate any term of this License, Your rights under this License are
-    suspended/terminated for as long as You remain in non-compliance.
+    automatically suspended for as long as the violation continues.
 
 6.2 Full Reinstatement Anytime Upon Compliance:
-    There is NO permanent ban. At ANY time—regardless of when or how the
-    violation occurred—if You cease all non-compliant activity and return to
-    full compliance with this License (by publishing the required Corresponding
-    Source for your Bot / Bot API Service and restoring all Sunandar credits),
-    Your rights under this License are AUTOMATICALLY and FULLY REINSTATED
-    from the moment full compliance is achieved.
-
-6.3 Severability:
-    If any provision of this License is held unenforceable under applicable law,
-    that provision shall be enforced to the maximum extent permitted to reflect
-    its intent, and all remaining provisions shall remain in full force.
+    There is NO permanent ban. At ANY time—regardless of how long ago or how
+    many times a violation occurred—if You cease all non-compliant activity and
+    return to 100% compliance (publishing all required Corresponding Source
+    under Section 3 and restoring all Sunandar credits under Section 4), Your
+    rights under this License are AUTOMATICALLY and FULLY REINSTATED going
+    forward.
 
 ================================================================================
 7. DISCLAIMER OF WARRANTY AND LIMITATION OF LIABILITY
@@ -137,6 +122,4 @@ THE PROGRAM IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
 FITNESS FOR A PARTICULAR PURPOSE, AND NON-INFRINGEMENT. IN NO EVENT SHALL THE
 COPYRIGHT HOLDER (SUNANDAR) BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT, OR OTHERWISE, ARISING FROM,
-OUT OF, OR IN CONNECTION WITH THE PROGRAM OR THE USE OR OTHER DEALINGS IN THE
-PROGRAM.
+LIABILITY ARISING FROM THE PROGRAM OR ITS USE.
