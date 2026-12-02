@@ -4,25 +4,28 @@ import protobuf from 'protobufjs/minimal.js';
 let patched = false;
 
 /**
- * Menambahkan dukungan penuh field `audioMessage` (protobuf tag 26 / wire tag 210)
- * ke `proto.Message.StickerMessage` (`encode`, `decode`, `fromObject`, `toObject`)
- * agar bot dapat mengirim DAN menerima/mendekode Stiker Audio (Sound Sticker) asli WA.
+ * Menambahkan dukungan penuh Sound Sticker (Stiker Audio) pada WAProto:
+ * 1. `StickerMessage` field 26 (`audioMessage`, wire tag 210)
+ * 2. `Message` field 134 (`audioStickerMessage` / FutureProofMessage, wire tag 1074)
  */
 export function applyAudioStickerPatch() {
     if (patched) return;
     patched = true;
 
+    const Message = proto.Message;
     const StickerMessage = proto.Message.StickerMessage;
     const AudioMessage = proto.Message.AudioMessage;
+    const FutureProofMessage = proto.Message.FutureProofMessage;
     const Reader = protobuf.Reader;
 
-    const origEncode = StickerMessage.encode.bind(StickerMessage);
-    const origDecode = StickerMessage.decode.bind(StickerMessage);
-    const origFromObject = StickerMessage.fromObject.bind(StickerMessage);
-    const origToObject = StickerMessage.toObject.bind(StickerMessage);
+    // --- 1. Patch StickerMessage (field 26: audioMessage) ---
+    const origStickerEncode = StickerMessage.encode.bind(StickerMessage);
+    const origStickerDecode = StickerMessage.decode.bind(StickerMessage);
+    const origStickerFromObject = StickerMessage.fromObject.bind(StickerMessage);
+    const origStickerToObject = StickerMessage.toObject.bind(StickerMessage);
 
     StickerMessage.encode = function encodeWithAudio(m, w) {
-        const writer = origEncode(m, w);
+        const writer = origStickerEncode(m, w);
         if (m && m.audioMessage != null && Object.prototype.hasOwnProperty.call(m, 'audioMessage')) {
             AudioMessage.encode(m.audioMessage, writer.uint32(210).fork()).ldelim();
         }
@@ -34,9 +37,7 @@ export function applyAudioStickerPatch() {
         const startPos = reader.pos;
         const endPos = l === undefined ? reader.len : reader.pos + l;
 
-        const m = origDecode(reader, l, e);
-
-        // Scan ulang untuk mengambil field 26 (audioMessage) jika ada
+        const m = origStickerDecode(reader, l, e);
         const scanEnd = reader.pos;
         reader.pos = startPos;
         while (reader.pos < scanEnd && reader.pos < endPos) {
@@ -53,7 +54,7 @@ export function applyAudioStickerPatch() {
     };
 
     StickerMessage.fromObject = function fromObjectWithAudio(d) {
-        const m = origFromObject(d);
+        const m = origStickerFromObject(d);
         if (d && d.audioMessage != null) {
             m.audioMessage = AudioMessage.fromObject(d.audioMessage);
         }
@@ -61,9 +62,60 @@ export function applyAudioStickerPatch() {
     };
 
     StickerMessage.toObject = function toObjectWithAudio(m, o) {
-        const d = origToObject(m, o);
+        const d = origStickerToObject(m, o);
         if (m && m.audioMessage != null && Object.prototype.hasOwnProperty.call(m, 'audioMessage')) {
             d.audioMessage = AudioMessage.toObject(m.audioMessage, o);
+        }
+        return d;
+    };
+
+    // --- 2. Patch Message (field 134: audioStickerMessage) ---
+    const origMsgEncode = Message.encode.bind(Message);
+    const origMsgDecode = Message.decode.bind(Message);
+    const origMsgFromObject = Message.fromObject.bind(Message);
+    const origMsgToObject = Message.toObject.bind(Message);
+
+    Message.encode = function encodeWithAudioSticker(m, w) {
+        const writer = origMsgEncode(m, w);
+        if (m && m.audioStickerMessage != null && Object.prototype.hasOwnProperty.call(m, 'audioStickerMessage')) {
+            FutureProofMessage.encode(m.audioStickerMessage, writer.uint32(1074).fork()).ldelim();
+        }
+        return writer;
+    };
+
+    Message.decode = function decodeWithAudioSticker(r, l, e) {
+        const reader = r instanceof Reader ? r : Reader.create(r);
+        const startPos = reader.pos;
+        const endPos = l === undefined ? reader.len : reader.pos + l;
+
+        const m = origMsgDecode(reader, l, e);
+        const scanEnd = reader.pos;
+        reader.pos = startPos;
+        while (reader.pos < scanEnd && reader.pos < endPos) {
+            const t = reader.uint32();
+            if (t === e) break;
+            if ((t >>> 3) === 134) {
+                m.audioStickerMessage = FutureProofMessage.decode(reader, reader.uint32());
+            } else {
+                reader.skipType(t & 7);
+            }
+        }
+        reader.pos = scanEnd;
+        return m;
+    };
+
+    Message.fromObject = function fromObjectWithAudioSticker(d) {
+        const m = origMsgFromObject(d);
+        if (d && d.audioStickerMessage != null) {
+            m.audioStickerMessage = FutureProofMessage.fromObject(d.audioStickerMessage);
+        }
+        return m;
+    };
+
+    Message.toObject = function toObjectWithAudioSticker(m, o) {
+        const d = origMsgToObject(m, o);
+        if (m && m.audioStickerMessage != null && Object.prototype.hasOwnProperty.call(m, 'audioStickerMessage')) {
+            d.audioStickerMessage = FutureProofMessage.toObject(m.audioStickerMessage, o);
         }
         return d;
     };

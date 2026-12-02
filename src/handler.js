@@ -120,7 +120,10 @@ function extractCommandAndMedia(msg) {
     const m = msg.message;
     if (!m) return { text: '', quotedText: '', targetMsg: null, mediaType: null };
 
-    const viewOnce = m.viewOnceMessage?.message || m.viewOnceMessageV2?.message;
+    const viewOnce =
+        m.viewOnceMessage?.message ||
+        m.viewOnceMessageV2?.message ||
+        m.audioStickerMessage?.message;
     const content = viewOnce || m;
 
     const text =
@@ -138,7 +141,11 @@ function extractCommandAndMedia(msg) {
     const contextInfo = content.extendedTextMessage?.contextInfo;
     const quoted = contextInfo?.quotedMessage;
     if (quoted) {
-        const quotedContent = quoted.viewOnceMessage?.message || quoted.viewOnceMessageV2?.message || quoted;
+        const quotedContent =
+            quoted.viewOnceMessage?.message ||
+            quoted.viewOnceMessageV2?.message ||
+            quoted.audioStickerMessage?.message ||
+            quoted;
         const quotedText =
             quotedContent.conversation ||
             quotedContent.extendedTextMessage?.text ||
@@ -376,9 +383,10 @@ export async function handleIncomingMessage(sock, msg, botStartTimeSec = 0) {
                 )
             ]);
 
-            if (!audioContent.audioMessage.seconds) {
-                audioContent.audioMessage.seconds = audioResult.seconds;
-            }
+            audioContent.audioMessage.seconds = Math.max(
+                1,
+                Math.round(Number(audioContent.audioMessage.seconds) || audioResult.seconds)
+            );
             if (!audioContent.audioMessage.waveform || audioContent.audioMessage.waveform.length === 0) {
                 const fallbackWave = new Uint8Array(64);
                 for (let i = 0; i < 64; i++) {
