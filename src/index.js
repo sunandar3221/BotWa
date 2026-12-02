@@ -1,3 +1,4 @@
+import dns from 'dns';
 import makeWASocket, {
     useMultiFileAuthState,
     DisconnectReason,
@@ -5,6 +6,8 @@ import makeWASocket, {
     fetchLatestBaileysVersion,
     Browsers
 } from '@whiskeysockets/baileys';
+
+dns.setDefaultResultOrder('ipv4first');
 import { Boom } from '@hapi/boom';
 import pino from 'pino';
 import qrcode from 'qrcode-terminal';

@@ -43,6 +43,12 @@ Bot WhatsApp berbasis `@whiskeysockets/baileys` dan `ffmpeg` dengan dukungan log
 
 ## Daftar Command WhatsApp
 
+### AI Assistant (Multi-Provider)
+- `.aisetup` — Lihat status, daftar provider (`gemini`, `openai`, `groq`, `openrouter`, `deepseek`), dan cara setup API key
+- `.aisetup <provider> <api_key> [model]` — Simpan & aktifkan provider AI (contoh: `.aisetup gemini AIzaSy...`)
+- `.aisetup provider <nama>` — Ganti provider AI yang aktif
+- `.ai <pertanyaan>` — Tanya AI (bisa reply pesan sebagai konteks)
+
 ### Stiker & Brat
 - `.s` / `.stiker` — Gambar atau video (maks 10 detik) jadi stiker (`NamaPack|Author` opsional)
 - `.sa` / `.stikeraudio` — Video jadi Stiker Audio (Sound Sticker asli WA)
@@ -79,6 +85,16 @@ Bot WhatsApp berbasis `@whiskeysockets/baileys` dan `ffmpeg` dengan dukungan log
 - `.khodam <nama>` — Cek khodam
 - `.cekjodoh <nama1>|<nama2>` — Cek kecocokan nama
 - `.calc <ekspresi>` — Kalkulator cepat
+- `.dadu` — Lempar dadu (1–6)
+- `.koin` — Lempar koin (Angka/Gambar)
+- `.pilih <opsi1>|<opsi2>` — Pilih acak dari beberapa opsi
+- `.rate <sesuatu>` — Beri rating 0–100%
+- `.apakah <pertanyaan>` — Jawaban kerang ajaib
+- `.alay <teks>` — Ubah teks ke gaya alay
+- `.balik <teks>` — Balik urutan huruf teks
+- `.b64enc <teks>` / `.b64dec <teks>` — Encode/Decode Base64
+- `.pass [panjang]` — Generator password acak
+- `.jam` / `.waktu` — Tampilkan waktu WIB, WITA, WIT
 - `.ping` — Cek respon & uptime bot
 - `.info` — Info bot & lisensi
 - `.menu` / `.help` — Tampilkan menu

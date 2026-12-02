@@ -92,3 +92,84 @@ export function safeCalculate(expr) {
         return '❌ Gagal menghitung ekspresi.';
     }
 }
+
+const MAGIC_ANSWERS = [
+    'Ya, tentu saja! ✅',
+    'Tidak! ❌',
+    'Mungkin saja 🤔',
+    'Coba tanya lagi nanti 🔄',
+    'Pasti berhasil! 🔥',
+    'Sepertinya tidak 😅'
+];
+
+export function rollDice() {
+    const val = Math.floor(Math.random() * 6) + 1;
+    return `🎲 Dadu menunjukkan angka: *${val}*`;
+}
+
+export function flipCoin() {
+    const side = Math.random() < 0.5 ? 'Angka 🪙' : 'Gambar 🦅';
+    return `🪙 Hasil lempar koin: *${side}*`;
+}
+
+export function pickRandomOption(rawArgs) {
+    const opts = rawArgs.split('|').map((s) => s.trim()).filter(Boolean);
+    if (opts.length < 2) {
+        return '❌ Berikan minimal 2 pilihan dipisah `|`! Contoh: `.pilih Bakso|Mie Ayam|Sate`';
+    }
+    return `🎯 Pilihan jatuh ke: *${randomItem(opts)}*`;
+}
+
+export function rateSomething(subject) {
+    const clean = subject.trim();
+    if (!clean) return '❌ Masukkan sesuatu untuk dirating! Contoh: `.rate ketampananku`';
+    const score = Math.floor(Math.random() * 101);
+    return `⭐ Rating untuk *${clean}*: *${score}%*`;
+}
+
+export function askMagicShell(question) {
+    if (!question.trim()) return '❌ Tanyakan sesuatu! Contoh: `.apakah aku kaya`';
+    return `🐚 *Kerang Ajaib:*\n${randomItem(MAGIC_ANSWERS)}`;
+}
+
+export function toAlayText(text) {
+    if (!text.trim()) return '❌ Masukkan teks! Contoh: `.alay halo semuanya`';
+    const map = { a: '4', i: '1', e: '3', o: '0', s: '5', g: '9', t: '7' };
+    return text
+        .split('')
+        .map((c, idx) => map[c.toLowerCase()] || (idx % 2 === 0 ? c.toUpperCase() : c.toLowerCase()))
+        .join('');
+}
+
+export function reverseText(text) {
+    if (!text.trim()) return '❌ Masukkan teks! Contoh: `.balik halo`';
+    return text.split('').reverse().join('');
+}
+
+export function base64Encode(text) {
+    if (!text) return '❌ Masukkan teks! Contoh: `.b64enc halo`';
+    return Buffer.from(text, 'utf-8').toString('base64');
+}
+
+export function base64Decode(text) {
+    if (!text.trim()) return '❌ Masukkan teks Base64! Contoh: `.b64dec aGFsbw==`';
+    return Buffer.from(text.trim(), 'base64').toString('utf-8');
+}
+
+export function generatePassword(rawLen) {
+    const len = Math.min(64, Math.max(6, parseInt(rawLen, 10) || 12));
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$%&*';
+    let pass = '';
+    for (let i = 0; i < len; i++) {
+        pass += chars[Math.floor(Math.random() * chars.length)];
+    }
+    return `🔐 *Password (${len} karakter):*\n\`${pass}\``;
+}
+
+export function getCurrentTimeText() {
+    const now = new Date();
+    const wib = now.toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', dateStyle: 'full', timeStyle: 'medium' });
+    const wita = now.toLocaleTimeString('id-ID', { timeZone: 'Asia/Makassar' });
+    const wit = now.toLocaleTimeString('id-ID', { timeZone: 'Asia/Jayapura' });
+    return `🕒 *Waktu Saat Ini:*\n• WIB: ${wib}\n• WITA: ${wita}\n• WIT: ${wit}`;
+}

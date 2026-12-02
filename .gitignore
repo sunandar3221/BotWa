@@ -1,6 +1,7 @@
 node_modules/
 auth_session/
 auth_test/
+ai_config.json
 .env
 *.log
 temp_*

@@ -156,14 +156,24 @@ export async function mediaToOpusAudio(inputBuffer, inputExt = 'mp4', maxDuratio
 }
 
 /**
- * Mengonversi stiker WebP menjadi gambar PNG.
+ * Mengonversi stiker WebP (statis maupun animasi) menjadi gambar PNG.
  */
 export async function stickerToImage(webpBuffer) {
     const inPath = tempFile('webp');
     const outPath = tempFile('png');
 
     try {
-        await fs.writeFile(inPath, webpBuffer);
+        let targetBuffer = webpBuffer;
+        const img = new webpmux.Image();
+        await img.load(webpBuffer);
+        if (img.hasAnim && img.frames?.length > 0) {
+            const frames = await img.demux({ buffers: true, frame: 0 });
+            if (frames?.[0]) {
+                targetBuffer = frames[0];
+            }
+        }
+
+        await fs.writeFile(inPath, targetBuffer);
         await execFileAsync(FFMPEG_BIN, ['-y', '-i', inPath, '-vframes', '1', outPath]);
         return await fs.readFile(outPath);
     } finally {
@@ -219,15 +229,47 @@ export async function applyImageFilter(inputBuffer, vfFilter, inputExt = 'png') 
 
 /**
  * Mengonversi stiker WebP animasi atau video ke MP4 (cocok untuk .togif / .tovid).
+ * Jika input adalah WebP animasi, frame diekstrak dulu via node-webpmux karena
+ * FFmpeg tidak mendukung chunk ANIM/ANMF secara langsung.
  */
 export async function mediaToMp4(inputBuffer, inputExt = 'webp') {
     const inPath = tempFile(inputExt);
     const outPath = tempFile('mp4');
+    const frameDir = path.join(os.tmpdir(), `botwa_demux_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`);
 
     try {
+        if (inputExt === 'webp') {
+            const img = new webpmux.Image();
+            await img.load(inputBuffer);
+
+            if (img.hasAnim && img.frames?.length > 0) {
+                await fs.mkdir(frameDir, { recursive: true });
+                await img.demux({ path: frameDir, prefix: 'frame' });
+                const avgDelay = img.frames[0]?.delay || 100;
+                const fps = Math.max(2, Math.min(30, Math.round(1000 / avgDelay)));
+
+                await execFileAsync(FFMPEG_BIN, [
+                    '-y',
+                    '-framerate', String(fps),
+                    '-start_number', '0',
+                    '-i', path.join(frameDir, 'frame_%d.webp'),
+                    '-movflags', 'faststart',
+                    '-pix_fmt', 'yuv420p',
+                    '-vf', 'scale=trunc(iw/2)*2:trunc(ih/2)*2',
+                    '-c:v', 'libx264',
+                    '-preset', 'veryfast',
+                    outPath
+                ]);
+                return await fs.readFile(outPath);
+            }
+        }
+
         await fs.writeFile(inPath, inputBuffer);
-        await execFileAsync(FFMPEG_BIN, [
-            '-y',
+        const args = ['-y'];
+        if (inputExt === 'webp') {
+            args.push('-loop', '1', '-t', '2');
+        }
+        args.push(
             '-i', inPath,
             '-movflags', 'faststart',
             '-pix_fmt', 'yuv420p',
@@ -235,33 +277,49 @@ export async function mediaToMp4(inputBuffer, inputExt = 'webp') {
             '-c:v', 'libx264',
             '-preset', 'veryfast',
             outPath
-        ]);
+        );
+        await execFileAsync(FFMPEG_BIN, args);
         return await fs.readFile(outPath);
     } finally {
-        await Promise.allSettled([fs.unlink(inPath), fs.unlink(outPath)]);
+        await Promise.allSettled([
+            fs.unlink(inPath),
+            fs.unlink(outPath),
+            fs.rm(frameDir, { recursive: true, force: true })
+        ]);
     }
 }
 
 /**
  * Mengaplikasikan filter visual/kecepatan/reverse pada video.
+ * Otomatis fallback tanpa filter audio jika video tidak memiliki trek audio.
  */
 export async function transformVideo(inputBuffer, { vf = '', af = '', reverse = false } = {}) {
     const inPath = tempFile('mp4');
     const outPath = tempFile('mp4');
 
-    try {
-        await fs.writeFile(inPath, inputBuffer);
+    const runWithAudio = async (includeAudio) => {
         const args = ['-y', '-i', inPath];
-
         if (reverse) {
-            args.push('-vf', 'reverse', '-af', 'areverse');
+            args.push('-vf', 'reverse');
+            if (includeAudio) args.push('-af', 'areverse');
+            else args.push('-an');
         } else {
             if (vf) args.push('-vf', vf);
-            if (af) args.push('-af', af);
+            if (includeAudio && af) args.push('-af', af);
+            else if (!includeAudio && af) args.push('-an');
         }
-
         args.push('-c:v', 'libx264', '-preset', 'veryfast', '-pix_fmt', 'yuv420p', outPath);
         await execFileAsync(FFMPEG_BIN, args);
+    };
+
+    try {
+        await fs.writeFile(inPath, inputBuffer);
+        try {
+            await runWithAudio(true);
+        } catch {
+            // Video kemungkinan tidak punya trek audio, ulangi tanpa filter audio
+            await runWithAudio(false);
+        }
         return await fs.readFile(outPath);
     } finally {
         await Promise.allSettled([fs.unlink(inPath), fs.unlink(outPath)]);

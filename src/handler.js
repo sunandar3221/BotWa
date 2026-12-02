@@ -17,13 +17,25 @@ import {
     transformAudio
 } from './sticker.js';
 import { createBratSticker, createAnimatedBratSticker } from './brat.js';
+import { askAi, setupAiProvider } from './ai.js';
 import {
     getRandomQuote,
     getRandomPantun,
     getRandomFact,
     checkKhodam,
     checkJodoh,
-    safeCalculate
+    safeCalculate,
+    rollDice,
+    flipCoin,
+    pickRandomOption,
+    rateSomething,
+    askMagicShell,
+    toAlayText,
+    reverseText,
+    base64Encode,
+    base64Decode,
+    generatePassword,
+    getCurrentTimeText
 } from './fun.js';
 
 const silentLogger = pino({ level: 'silent' });
@@ -31,7 +43,11 @@ const startTime = Date.now();
 
 const HELP_TEXT = `*🤖 Menu BotStiker WA*
 
-1️⃣ *Stiker & Brat*
+1️⃣ *AI Assistant (Multi-Provider)*
+• \`.aisetup\` — Setup & pilih provider AI (Gemini, OpenAI, Groq, OpenRouter, DeepSeek)
+• \`.ai <pertanyaan>\` — Tanya AI (bisa reply pesan sebagai konteks)
+
+2️⃣ *Stiker & Brat*
 • \`.s\` / \`.stiker\` — Gambar/video (maks 10d) ➔ stiker
 • \`.s NamaPack|Author\` — Stiker dengan custom pack
 • \`.sa\` / \`.stikeraudio\` — Video ➔ stiker audio asli WA
@@ -39,7 +55,7 @@ const HELP_TEXT = `*🤖 Menu BotStiker WA*
 • \`.bratwhite <teks>\` — Stiker Brat putih
 • \`.bratanim <teks>\` / \`.bratvid <teks>\` — Stiker Brat animasi
 
-2️⃣ *Konverter & Editor Stiker/Media*
+3️⃣ *Konverter & Editor Stiker/Media*
 • \`.toimg\` — Stiker ➔ gambar PNG
 • \`.togif\` — Stiker animasi/video ➔ GIF
 • \`.tovid\` / \`.tomedia\` — Stiker animasi ➔ video MP4
@@ -52,19 +68,17 @@ const HELP_TEXT = `*🤖 Menu BotStiker WA*
 • \`.speed <0.5-2.0>\` — Ubah kecepatan video/audio
 • \`.reverse\` — Putar balik video/audio
 
-3️⃣ *Efek Audio & Suara*
+4️⃣ *Efek Audio & Suara*
 • \`.tovn\` — Video/audio ➔ Voice Note
-• \`.tomp3\` — Video/audio ➔ MP3
-• \`.bass\` — Efek Bass Boost
-• \`.nightcore\` — Efek Nightcore
-• \`.robot\` — Efek suara robot
-• \`.tupai\` / \`.chipmunk\` — Efek suara tupai
+• \`.tomp3\` — Video/audio ➔ file MP3
+• \`.bass\` / \`.nightcore\` / \`.robot\` / \`.tupai\` — Efek suara
 
-4️⃣ *Fun & Utilitas*
+5️⃣ *Fun & Utilitas*
 • \`.quote\` / \`.pantun\` / \`.fakta\` — Konten acak
-• \`.khodam <nama>\` — Cek khodam
-• \`.cekjodoh <nama1>|<nama2>\` — Cek kecocokan
-• \`.calc <ekspresi>\` — Kalkulator
+• \`.khodam <nama>\` / \`.cekjodoh <a>|<b>\` — Hiburan
+• \`.dadu\` / \`.koin\` / \`.pilih <a>|<b>\` / \`.rate\` / \`.apakah\`
+• \`.alay <teks>\` / \`.balik <teks>\` / \`.b64enc\` / \`.b64dec\`
+• \`.pass [panjang]\` / \`.calc <ekspresi>\` / \`.jam\`
 • \`.ping\` / \`.info\` — Cek status & info bot
 
 _BotWa by Sunandar (GNU AGPL-3.0)_`;
@@ -86,9 +100,21 @@ const AUDIO_EFFECTS = {
     chipmunk: 'asetrate=44100*1.5,aresample=44100'
 };
 
+async function downloadMedia(sock, targetMsg) {
+    return await downloadMediaMessage(
+        targetMsg,
+        'buffer',
+        {},
+        {
+            logger: silentLogger,
+            reuploadRequest: sock.updateMediaMessage
+        }
+    );
+}
+
 function extractCommandAndMedia(msg) {
     const m = msg.message;
-    if (!m) return { text: '', targetMsg: null, mediaType: null };
+    if (!m) return { text: '', quotedText: '', targetMsg: null, mediaType: null };
 
     const viewOnce = m.viewOnceMessage?.message || m.viewOnceMessageV2?.message;
     const content = viewOnce || m;
@@ -100,15 +126,22 @@ function extractCommandAndMedia(msg) {
         content.videoMessage?.caption ||
         '';
 
-    if (content.imageMessage) return { text, targetMsg: msg, mediaType: 'image' };
-    if (content.videoMessage) return { text, targetMsg: msg, mediaType: 'video' };
-    if (content.audioMessage) return { text, targetMsg: msg, mediaType: 'audio' };
-    if (content.stickerMessage) return { text, targetMsg: msg, mediaType: 'sticker' };
+    if (content.imageMessage) return { text, quotedText: '', targetMsg: msg, mediaType: 'image' };
+    if (content.videoMessage) return { text, quotedText: '', targetMsg: msg, mediaType: 'video' };
+    if (content.audioMessage) return { text, quotedText: '', targetMsg: msg, mediaType: 'audio' };
+    if (content.stickerMessage) return { text, quotedText: '', targetMsg: msg, mediaType: 'sticker' };
 
     const contextInfo = content.extendedTextMessage?.contextInfo;
     const quoted = contextInfo?.quotedMessage;
     if (quoted) {
         const quotedContent = quoted.viewOnceMessage?.message || quoted.viewOnceMessageV2?.message || quoted;
+        const quotedText =
+            quotedContent.conversation ||
+            quotedContent.extendedTextMessage?.text ||
+            quotedContent.imageMessage?.caption ||
+            quotedContent.videoMessage?.caption ||
+            '';
+
         const syntheticMsg = {
             key: {
                 remoteJid: msg.key.remoteJid,
@@ -118,13 +151,14 @@ function extractCommandAndMedia(msg) {
             message: quotedContent
         };
 
-        if (quotedContent.imageMessage) return { text, targetMsg: syntheticMsg, mediaType: 'image' };
-        if (quotedContent.videoMessage) return { text, targetMsg: syntheticMsg, mediaType: 'video' };
-        if (quotedContent.audioMessage) return { text, targetMsg: syntheticMsg, mediaType: 'audio' };
-        if (quotedContent.stickerMessage) return { text, targetMsg: syntheticMsg, mediaType: 'sticker' };
+        if (quotedContent.imageMessage) return { text, quotedText, targetMsg: syntheticMsg, mediaType: 'image' };
+        if (quotedContent.videoMessage) return { text, quotedText, targetMsg: syntheticMsg, mediaType: 'video' };
+        if (quotedContent.audioMessage) return { text, quotedText, targetMsg: syntheticMsg, mediaType: 'audio' };
+        if (quotedContent.stickerMessage) return { text, quotedText, targetMsg: syntheticMsg, mediaType: 'sticker' };
+        return { text, quotedText, targetMsg: null, mediaType: null };
     }
 
-    return { text, targetMsg: null, mediaType: null };
+    return { text, quotedText: '', targetMsg: null, mediaType: null };
 }
 
 function parseStickerMeta(argsText) {
@@ -156,7 +190,7 @@ export async function handleIncomingMessage(sock, msg, botStartTimeSec = 0) {
     const jid = msg.key.remoteJid;
     if (!jid || jid === 'status@broadcast') return;
 
-    const { text, targetMsg, mediaType } = extractCommandAndMedia(msg);
+    const { text, quotedText, targetMsg, mediaType } = extractCommandAndMedia(msg);
     const trimmedText = text.trim();
     if (!trimmedText.startsWith('.') && !trimmedText.startsWith('!')) return;
 
@@ -190,13 +224,52 @@ export async function handleIncomingMessage(sock, msg, botStartTimeSec = 0) {
         return;
     }
 
-    // Fun & Utilitas teks
+    // AI Setup & Chat (.aisetup, .ai)
+    if (cmd === 'aisetup') {
+        const reply = await setupAiProvider(argsText);
+        await sock.sendMessage(jid, { text: reply }, { quoted: msg });
+        return;
+    }
+
+    if (cmd === 'ai') {
+        const prompt = quotedText
+            ? `${argsText ? argsText + '\n\n' : ''}Konteks:\n${quotedText}`
+            : argsText.trim();
+        if (!prompt) {
+            await sock.sendMessage(jid, { text: '❌ Masukkan pertanyaan! Contoh: `.ai jelaskan lubang hitam`\nAtau setup dulu dengan `.aisetup`' }, { quoted: msg });
+            return;
+        }
+        await sock.sendMessage(jid, { react: { text: '⏳', key: msg.key } });
+        try {
+            const answer = await askAi(prompt);
+            await sock.sendMessage(jid, { text: answer }, { quoted: msg });
+            await sock.sendMessage(jid, { react: { text: '✅', key: msg.key } });
+        } catch (err) {
+            console.error('Gagal AI:', err?.message || err);
+            await sock.sendMessage(jid, { react: { text: '❌', key: msg.key } });
+            await sock.sendMessage(jid, { text: `⚠️ Error AI: ${err?.message || 'gagal menghubungi provider'}` }, { quoted: msg });
+        }
+        return;
+    }
+
+    // Fun & Utilitas teks (total 16+ command)
     if (cmd === 'quote' || cmd === 'q') return void (await sock.sendMessage(jid, { text: getRandomQuote() }, { quoted: msg }));
     if (cmd === 'pantun') return void (await sock.sendMessage(jid, { text: getRandomPantun() }, { quoted: msg }));
     if (cmd === 'fakta') return void (await sock.sendMessage(jid, { text: getRandomFact() }, { quoted: msg }));
     if (cmd === 'khodam') return void (await sock.sendMessage(jid, { text: checkKhodam(argsText) }, { quoted: msg }));
     if (cmd === 'cekjodoh') return void (await sock.sendMessage(jid, { text: checkJodoh(argsText) }, { quoted: msg }));
     if (cmd === 'calc') return void (await sock.sendMessage(jid, { text: safeCalculate(argsText) }, { quoted: msg }));
+    if (cmd === 'dadu') return void (await sock.sendMessage(jid, { text: rollDice() }, { quoted: msg }));
+    if (cmd === 'koin') return void (await sock.sendMessage(jid, { text: flipCoin() }, { quoted: msg }));
+    if (cmd === 'pilih') return void (await sock.sendMessage(jid, { text: pickRandomOption(argsText) }, { quoted: msg }));
+    if (cmd === 'rate') return void (await sock.sendMessage(jid, { text: rateSomething(argsText) }, { quoted: msg }));
+    if (cmd === 'apakah') return void (await sock.sendMessage(jid, { text: askMagicShell(argsText) }, { quoted: msg }));
+    if (cmd === 'alay') return void (await sock.sendMessage(jid, { text: toAlayText(argsText || quotedText) }, { quoted: msg }));
+    if (cmd === 'balik') return void (await sock.sendMessage(jid, { text: reverseText(argsText || quotedText) }, { quoted: msg }));
+    if (cmd === 'b64enc') return void (await sock.sendMessage(jid, { text: base64Encode(argsText || quotedText) }, { quoted: msg }));
+    if (cmd === 'b64dec') return void (await sock.sendMessage(jid, { text: base64Decode(argsText || quotedText) }, { quoted: msg }));
+    if (cmd === 'pass') return void (await sock.sendMessage(jid, { text: generatePassword(argsText) }, { quoted: msg }));
+    if (cmd === 'jam' || cmd === 'waktu') return void (await sock.sendMessage(jid, { text: getCurrentTimeText() }, { quoted: msg }));
 
     // Brat Generator
     if (cmd === 'brat' || cmd === 'bratwhite' || cmd === 'bratanim' || cmd === 'bratvid') {
@@ -247,7 +320,7 @@ export async function handleIncomingMessage(sock, msg, botStartTimeSec = 0) {
         await sock.sendMessage(jid, { react: { text: '⏳', key: msg.key } });
 
         try {
-            const buffer = await downloadMediaMessage(targetMsg, 'buffer', {}, { logger: silentLogger });
+            const buffer = await downloadMedia(sock, targetMsg);
             const stickerBuffer =
                 mediaType === 'image'
                     ? await imageToSticker(buffer, meta)
@@ -274,7 +347,7 @@ export async function handleIncomingMessage(sock, msg, botStartTimeSec = 0) {
         await sock.sendMessage(jid, { react: { text: '⏳', key: msg.key } });
 
         try {
-            const buffer = await downloadMediaMessage(targetMsg, 'buffer', {}, { logger: silentLogger });
+            const buffer = await downloadMedia(sock, targetMsg);
             const [stickerBuffer, audioBuffer] = await Promise.all([
                 videoToSticker(buffer, meta),
                 mediaToOpusAudio(buffer, 'mp4', 30)
@@ -317,7 +390,7 @@ export async function handleIncomingMessage(sock, msg, botStartTimeSec = 0) {
 
         await sock.sendMessage(jid, { react: { text: '⏳', key: msg.key } });
         try {
-            const buffer = await downloadMediaMessage(targetMsg, 'buffer', {}, { logger: silentLogger });
+            const buffer = await downloadMedia(sock, targetMsg);
             const pngBuffer = await stickerToImage(buffer);
             await sock.sendMessage(jid, { image: pngBuffer, caption: '✅ Berhasil diubah ke gambar' }, { quoted: msg });
             await sock.sendMessage(jid, { react: { text: '✅', key: msg.key } });
@@ -338,7 +411,7 @@ export async function handleIncomingMessage(sock, msg, botStartTimeSec = 0) {
 
         await sock.sendMessage(jid, { react: { text: '⏳', key: msg.key } });
         try {
-            const buffer = await downloadMediaMessage(targetMsg, 'buffer', {}, { logger: silentLogger });
+            const buffer = await downloadMedia(sock, targetMsg);
             const mp4Buffer = await mediaToMp4(buffer, mediaType === 'sticker' ? 'webp' : 'mp4');
             await sock.sendMessage(
                 jid,
@@ -354,7 +427,7 @@ export async function handleIncomingMessage(sock, msg, botStartTimeSec = 0) {
         return;
     }
 
-    // Filter Gambar/Stiker (.flip, .flop, .grayscale, .bw, .invert, .blur)
+    // Filter Gambar/Stiker
     if (IMAGE_FILTERS[cmd]) {
         if (!targetMsg || (mediaType !== 'image' && mediaType !== 'sticker')) {
             await sock.sendMessage(jid, { text: `❌ Kirim/reply *gambar atau stiker* dengan \`.${cmd}\`` }, { quoted: msg });
@@ -363,7 +436,7 @@ export async function handleIncomingMessage(sock, msg, botStartTimeSec = 0) {
 
         await sock.sendMessage(jid, { react: { text: '⏳', key: msg.key } });
         try {
-            const buffer = await downloadMediaMessage(targetMsg, 'buffer', {}, { logger: silentLogger });
+            const buffer = await downloadMedia(sock, targetMsg);
             const pngOut = await applyImageFilter(buffer, IMAGE_FILTERS[cmd], mediaType === 'sticker' ? 'webp' : 'png');
             if (mediaType === 'sticker') {
                 const stickerOut = await imageToSticker(pngOut, { packname: 'BotWa', author: 'Sunandar' });
@@ -380,7 +453,7 @@ export async function handleIncomingMessage(sock, msg, botStartTimeSec = 0) {
         return;
     }
 
-    // Rotate (.rotate 90|180|270)
+    // Rotate
     if (cmd === 'rotate') {
         if (!targetMsg || (mediaType !== 'image' && mediaType !== 'sticker' && mediaType !== 'video')) {
             await sock.sendMessage(jid, { text: '❌ Kirim/reply *gambar/video/stiker* dengan `.rotate 90` (90/180/270)' }, { quoted: msg });
@@ -400,7 +473,7 @@ export async function handleIncomingMessage(sock, msg, botStartTimeSec = 0) {
 
         await sock.sendMessage(jid, { react: { text: '⏳', key: msg.key } });
         try {
-            const buffer = await downloadMediaMessage(targetMsg, 'buffer', {}, { logger: silentLogger });
+            const buffer = await downloadMedia(sock, targetMsg);
             if (mediaType === 'video') {
                 const out = await transformVideo(buffer, { vf });
                 await sock.sendMessage(jid, { video: out }, { quoted: msg });
@@ -421,7 +494,7 @@ export async function handleIncomingMessage(sock, msg, botStartTimeSec = 0) {
         return;
     }
 
-    // Speed (.speed 0.5-2.0) & Reverse (.reverse)
+    // Speed & Reverse
     if (cmd === 'speed' || cmd === 'reverse') {
         if (!targetMsg || (mediaType !== 'video' && mediaType !== 'audio')) {
             await sock.sendMessage(jid, { text: `❌ Kirim/reply *video/audio* dengan \`.${cmd}\`` }, { quoted: msg });
@@ -430,7 +503,7 @@ export async function handleIncomingMessage(sock, msg, botStartTimeSec = 0) {
 
         await sock.sendMessage(jid, { react: { text: '⏳', key: msg.key } });
         try {
-            const buffer = await downloadMediaMessage(targetMsg, 'buffer', {}, { logger: silentLogger });
+            const buffer = await downloadMedia(sock, targetMsg);
             if (cmd === 'reverse') {
                 if (mediaType === 'video') {
                     const out = await transformVideo(buffer, { reverse: true });
@@ -461,7 +534,7 @@ export async function handleIncomingMessage(sock, msg, botStartTimeSec = 0) {
         return;
     }
 
-    // Efek Audio (.bass, .nightcore, .robot, .tupai, .chipmunk)
+    // Efek Audio
     if (AUDIO_EFFECTS[cmd]) {
         if (!targetMsg || (mediaType !== 'audio' && mediaType !== 'video')) {
             await sock.sendMessage(jid, { text: `❌ Kirim/reply *audio/VN/video* dengan \`.${cmd}\`` }, { quoted: msg });
@@ -470,7 +543,7 @@ export async function handleIncomingMessage(sock, msg, botStartTimeSec = 0) {
 
         await sock.sendMessage(jid, { react: { text: '⏳', key: msg.key } });
         try {
-            const buffer = await downloadMediaMessage(targetMsg, 'buffer', {}, { logger: silentLogger });
+            const buffer = await downloadMedia(sock, targetMsg);
             const out = await transformAudio(buffer, mediaType === 'video' ? 'mp4' : 'ogg', AUDIO_EFFECTS[cmd]);
             await sock.sendMessage(jid, { audio: out, mimetype: 'audio/mpeg', ptt: false }, { quoted: msg });
             await sock.sendMessage(jid, { react: { text: '✅', key: msg.key } });
@@ -492,7 +565,7 @@ export async function handleIncomingMessage(sock, msg, botStartTimeSec = 0) {
         const meta = parseStickerMeta(argsText);
         await sock.sendMessage(jid, { react: { text: '⏳', key: msg.key } });
         try {
-            const buffer = await downloadMediaMessage(targetMsg, 'buffer', {}, { logger: silentLogger });
+            const buffer = await downloadMedia(sock, targetMsg);
             const updatedSticker = await changeStickerExif(buffer, meta.packname, meta.author);
             await sock.sendMessage(jid, { sticker: updatedSticker }, { quoted: msg });
             await sock.sendMessage(jid, { react: { text: '✅', key: msg.key } });
@@ -513,7 +586,7 @@ export async function handleIncomingMessage(sock, msg, botStartTimeSec = 0) {
 
         await sock.sendMessage(jid, { react: { text: '⏳', key: msg.key } });
         try {
-            const buffer = await downloadMediaMessage(targetMsg, 'buffer', {}, { logger: silentLogger });
+            const buffer = await downloadMedia(sock, targetMsg);
             const audioBuffer = await mediaToOpusAudio(buffer, mediaType === 'video' ? 'mp4' : 'mp3', 60);
             await sock.sendMessage(jid, { audio: audioBuffer, mimetype: 'audio/ogg; codecs=opus', ptt: true }, { quoted: msg });
             await sock.sendMessage(jid, { react: { text: '✅', key: msg.key } });
@@ -534,7 +607,7 @@ export async function handleIncomingMessage(sock, msg, botStartTimeSec = 0) {
 
         await sock.sendMessage(jid, { react: { text: '⏳', key: msg.key } });
         try {
-            const buffer = await downloadMediaMessage(targetMsg, 'buffer', {}, { logger: silentLogger });
+            const buffer = await downloadMedia(sock, targetMsg);
             const mp3Buffer = await mediaToMp3(buffer, mediaType === 'video' ? 'mp4' : 'ogg');
             await sock.sendMessage(jid, { audio: mp3Buffer, mimetype: 'audio/mpeg', ptt: false }, { quoted: msg });
             await sock.sendMessage(jid, { react: { text: '✅', key: msg.key } });
