@@ -85,16 +85,18 @@ export async function videoToSticker(inputBuffer, options = {}) {
     const inPath = tempFile('mp4');
     const outPath = tempFile('webp');
 
+    // Prioritaskan durasi penuh (hingga 30 detik) dengan menurunkan resolusi/FPS/kualitas
+    // sebelum memangkas durasi agar video bergerak (TikTok/Reels) tetap muat <= 950 KB.
     const attempts = [
-        { duration: '30', fps: 15, quality: 55 },
-        { duration: '30', fps: 12, quality: 38 },
-        { duration: '30', fps: 10, quality: 25 },
-        { duration: '30', fps: 8, quality: 18 },
-        { duration: '20', fps: 10, quality: 25 },
-        { duration: '20', fps: 8, quality: 18 },
-        { duration: '15', fps: 10, quality: 25 },
-        { duration: '10', fps: 10, quality: 22 },
-        { duration: '6', fps: 8, quality: 18 }
+        { duration: '30', size: 512, fps: 15, quality: 55 },
+        { duration: '30', size: 512, fps: 12, quality: 35 },
+        { duration: '30', size: 384, fps: 10, quality: 30 },
+        { duration: '30', size: 320, fps: 10, quality: 25 },
+        { duration: '30', size: 256, fps: 8, quality: 22 },
+        { duration: '25', size: 256, fps: 8, quality: 20 },
+        { duration: '20', size: 256, fps: 8, quality: 20 },
+        { duration: '15', size: 256, fps: 8, quality: 18 },
+        { duration: '10', size: 256, fps: 8, quality: 18 }
     ];
 
     try {
@@ -102,12 +104,13 @@ export async function videoToSticker(inputBuffer, options = {}) {
 
         let webpBuffer = null;
         for (const cfg of attempts) {
+            const s = cfg.size;
             await execFileAsync(FFMPEG_BIN, [
                 '-y',
                 '-i', inPath,
                 '-t', cfg.duration,
                 '-vcodec', 'libwebp',
-                '-vf', `scale=512:512:force_original_aspect_ratio=decrease,fps=${cfg.fps},pad=512:512:(ow-iw)/2:(oh-ih)/2:color=0x00000000`,
+                '-vf', `scale=${s}:${s}:force_original_aspect_ratio=decrease,fps=${cfg.fps},pad=${s}:${s}:(ow-iw)/2:(oh-ih)/2:color=0x00000000`,
                 '-lossless', '0',
                 '-compression_level', '6',
                 '-q:v', String(cfg.quality),
