@@ -82,6 +82,7 @@ export async function imageToSticker(inputBuffer, options = {}) {
 async function encodeStickerAttempts(inputBuffer, attempts, options = {}) {
     const inPath = tempFile('mp4');
     const outPath = tempFile('webp');
+    const maxBytes = options.maxBytes || 950 * 1024;
 
     try {
         await fs.writeFile(inPath, inputBuffer);
@@ -105,8 +106,7 @@ async function encodeStickerAttempts(inputBuffer, attempts, options = {}) {
             ]);
 
             webpBuffer = await fs.readFile(outPath);
-            // WhatsApp membatasi ukuran stiker animasi (~1 MB, aman di <= 950 KB)
-            if (webpBuffer.length <= 950 * 1024) {
+            if (webpBuffer.length <= maxBytes) {
                 break;
             }
         }

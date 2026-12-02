@@ -370,8 +370,9 @@ export async function handleIncomingMessage(sock, msg, botStartTimeSec = 0) {
 
         try {
             const buffer = await downloadMedia(sock, targetMsg);
+            const saMeta = { ...meta, maxBytes: 480 * 1024 };
             const [stickerBuffer, audioResult] = await Promise.all([
-                isPure ? videoToPureSticker(buffer, meta) : videoToSticker(buffer, meta),
+                isPure ? videoToPureSticker(buffer, saMeta) : videoToSticker(buffer, saMeta),
                 mediaToOpusAudioWithMeta(buffer, 'mp4', 30)
             ]);
 
