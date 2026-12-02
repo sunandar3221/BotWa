@@ -77,7 +77,7 @@ export async function imageToSticker(inputBuffer, options = {}) {
 
 /**
  * Mengonversi video/GIF (mp4/gif) menjadi stiker WebP animasi 512x512
- * dengan durasi semaksimal mungkin (hingga 10 detik) selama ukuran <= 950 KB.
+ * dengan durasi semaksimal mungkin (hingga 30 detik) selama ukuran <= 950 KB.
  * Memprioritaskan durasi penuh terlebih dahulu dengan menurunkan FPS/kualitas
  * sebelum memangkas durasi.
  */
@@ -86,12 +86,15 @@ export async function videoToSticker(inputBuffer, options = {}) {
     const outPath = tempFile('webp');
 
     const attempts = [
-        { duration: '10', fps: 15, quality: 55 },
-        { duration: '10', fps: 12, quality: 40 },
-        { duration: '10', fps: 10, quality: 28 },
-        { duration: '10', fps: 8, quality: 20 },
-        { duration: '8', fps: 10, quality: 25 },
-        { duration: '6', fps: 10, quality: 22 }
+        { duration: '30', fps: 15, quality: 55 },
+        { duration: '30', fps: 12, quality: 38 },
+        { duration: '30', fps: 10, quality: 25 },
+        { duration: '30', fps: 8, quality: 18 },
+        { duration: '20', fps: 10, quality: 25 },
+        { duration: '20', fps: 8, quality: 18 },
+        { duration: '15', fps: 10, quality: 25 },
+        { duration: '10', fps: 10, quality: 22 },
+        { duration: '6', fps: 8, quality: 18 }
     ];
 
     try {

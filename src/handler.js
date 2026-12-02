@@ -48,7 +48,7 @@ const HELP_TEXT = `*🤖 Menu BotStiker WA*
 • \`.ai <pertanyaan>\` — Tanya AI (bisa reply pesan sebagai konteks)
 
 2️⃣ *Stiker & Brat*
-• \`.s\` / \`.stiker\` — Gambar/video (maks 10d) ➔ stiker
+• \`.s\` / \`.stiker\` — Gambar/video (maks 30d) ➔ stiker
 • \`.s NamaPack|Author\` — Stiker dengan custom pack
 • \`.sa\` / \`.stikeraudio\` — Video ➔ stiker audio asli WA
 • \`.brat <teks>\` — Stiker Brat hijau
@@ -350,7 +350,7 @@ export async function handleIncomingMessage(sock, msg, botStartTimeSec = 0) {
             const buffer = await downloadMedia(sock, targetMsg);
             const [stickerBuffer, audioBuffer] = await Promise.all([
                 videoToSticker(buffer, meta),
-                mediaToOpusAudio(buffer, 'mp4', 30)
+                mediaToOpusAudio(buffer, 'mp4', 60)
             ]);
 
             const [stickerContent, audioContent] = await Promise.all([

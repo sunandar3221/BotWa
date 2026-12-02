@@ -50,7 +50,7 @@ Bot WhatsApp berbasis `@whiskeysockets/baileys` dan `ffmpeg` dengan dukungan log
 - `.ai <pertanyaan>` — Tanya AI (bisa reply pesan sebagai konteks)
 
 ### Stiker & Brat
-- `.s` / `.stiker` — Gambar atau video (maks 10 detik) jadi stiker (`NamaPack|Author` opsional)
+- `.s` / `.stiker` — Gambar atau video (maks 30 detik) jadi stiker (`NamaPack|Author` opsional)
 - `.sa` / `.stikeraudio` — Video jadi Stiker Audio (Sound Sticker asli WA)
 - `.brat <teks>` — Stiker Brat hijau klasik
 - `.bratwhite <teks>` — Stiker Brat latar putih
