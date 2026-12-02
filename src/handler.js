@@ -7,6 +7,7 @@ import pino from 'pino';
 import {
     imageToSticker,
     videoToSticker,
+    videoToPureSticker,
     mediaToOpusAudio,
     stickerToImage,
     changeStickerExif,
@@ -48,9 +49,11 @@ const HELP_TEXT = `*🤖 Menu BotStiker WA*
 • \`.ai <pertanyaan>\` — Tanya AI (bisa reply pesan sebagai konteks)
 
 2️⃣ *Stiker & Brat*
-• \`.s\` / \`.stiker\` — Gambar/video (maks 30d) ➔ stiker
+• \`.s\` / \`.stiker\` — Gambar/video (maks 30d, prioritaskan durasi) ➔ stiker
+• \`.spure\` / \`.stikerpure\` / \`.shd\` — Stiker HD 512x512 pure (durasi dipotong)
 • \`.s NamaPack|Author\` — Stiker dengan custom pack
 • \`.sa\` / \`.stikeraudio\` — Video ➔ stiker audio asli WA
+• \`.sapure\` / \`.stikeraudiopure\` — Stiker audio HD 512x512 pure (durasi dipotong)
 • \`.brat <teks>\` — Stiker Brat hijau
 • \`.bratwhite <teks>\` — Stiker Brat putih
 • \`.bratanim <teks>\` / \`.bratvid <teks>\` — Stiker Brat animasi
@@ -309,13 +312,21 @@ export async function handleIncomingMessage(sock, msg, botStartTimeSec = 0) {
         return;
     }
 
-    // Stiker Gambar / Video
-    if (cmd === 's' || cmd === 'stiker' || cmd === 'sticker') {
+    // Stiker Gambar / Video (Normal & Pure HD 512x512)
+    if (
+        cmd === 's' ||
+        cmd === 'stiker' ||
+        cmd === 'sticker' ||
+        cmd === 'spure' ||
+        cmd === 'stikerpure' ||
+        cmd === 'shd'
+    ) {
         if (!targetMsg || (mediaType !== 'image' && mediaType !== 'video')) {
-            await sock.sendMessage(jid, { text: '❌ Kirim atau reply *gambar/video* dengan caption `.s`' }, { quoted: msg });
+            await sock.sendMessage(jid, { text: `❌ Kirim atau reply *gambar/video* dengan caption \`.${cmd}\`` }, { quoted: msg });
             return;
         }
 
+        const isPure = cmd === 'spure' || cmd === 'stikerpure' || cmd === 'shd';
         const meta = parseStickerMeta(argsText);
         await sock.sendMessage(jid, { react: { text: '⏳', key: msg.key } });
 
@@ -324,7 +335,9 @@ export async function handleIncomingMessage(sock, msg, botStartTimeSec = 0) {
             const stickerBuffer =
                 mediaType === 'image'
                     ? await imageToSticker(buffer, meta)
-                    : await videoToSticker(buffer, meta);
+                    : isPure
+                        ? await videoToPureSticker(buffer, meta)
+                        : await videoToSticker(buffer, meta);
 
             await sock.sendMessage(jid, { sticker: stickerBuffer }, { quoted: msg });
             await sock.sendMessage(jid, { react: { text: '✅', key: msg.key } });
@@ -336,20 +349,21 @@ export async function handleIncomingMessage(sock, msg, botStartTimeSec = 0) {
         return;
     }
 
-    // Stiker Audio (Sound Sticker)
-    if (cmd === 'sa' || cmd === 'stikeraudio' || cmd === 'stickeraudio') {
+    // Stiker Audio (Sound Sticker Normal & Pure HD 512x512)
+    if (cmd === 'sa' || cmd === 'stikeraudio' || cmd === 'stickeraudio' || cmd === 'sapure' || cmd === 'stikeraudiopure') {
         if (!targetMsg || mediaType !== 'video') {
-            await sock.sendMessage(jid, { text: '❌ Kirim atau reply *video* (yang ada suaranya) dengan caption `.sa`' }, { quoted: msg });
+            await sock.sendMessage(jid, { text: `❌ Kirim atau reply *video* (yang ada suaranya) dengan caption \`.${cmd}\`` }, { quoted: msg });
             return;
         }
 
+        const isPure = cmd === 'sapure' || cmd === 'stikeraudiopure';
         const meta = parseStickerMeta(argsText);
         await sock.sendMessage(jid, { react: { text: '⏳', key: msg.key } });
 
         try {
             const buffer = await downloadMedia(sock, targetMsg);
             const [stickerBuffer, audioBuffer] = await Promise.all([
-                videoToSticker(buffer, meta),
+                isPure ? videoToPureSticker(buffer, meta) : videoToSticker(buffer, meta),
                 mediaToOpusAudio(buffer, 'mp4', 60)
             ]);
 

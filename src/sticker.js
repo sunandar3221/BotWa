@@ -76,28 +76,12 @@ export async function imageToSticker(inputBuffer, options = {}) {
 }
 
 /**
- * Mengonversi video/GIF (mp4/gif) menjadi stiker WebP animasi 512x512
- * dengan durasi semaksimal mungkin (hingga 30 detik) selama ukuran <= 950 KB.
- * Memprioritaskan durasi penuh terlebih dahulu dengan menurunkan FPS/kualitas
- * sebelum memangkas durasi.
+ * Helper internal untuk mengonversi video ke WebP dengan daftar preset attempts
+ * hingga ukuran file <= 950 KB.
  */
-export async function videoToSticker(inputBuffer, options = {}) {
+async function encodeStickerAttempts(inputBuffer, attempts, options = {}) {
     const inPath = tempFile('mp4');
     const outPath = tempFile('webp');
-
-    // Prioritaskan durasi penuh (hingga 30 detik) dengan menurunkan resolusi/FPS/kualitas
-    // sebelum memangkas durasi agar video bergerak (TikTok/Reels) tetap muat <= 950 KB.
-    const attempts = [
-        { duration: '30', size: 512, fps: 15, quality: 55 },
-        { duration: '30', size: 512, fps: 12, quality: 35 },
-        { duration: '30', size: 384, fps: 10, quality: 30 },
-        { duration: '30', size: 320, fps: 10, quality: 25 },
-        { duration: '30', size: 256, fps: 8, quality: 22 },
-        { duration: '25', size: 256, fps: 8, quality: 20 },
-        { duration: '20', size: 256, fps: 8, quality: 20 },
-        { duration: '15', size: 256, fps: 8, quality: 18 },
-        { duration: '10', size: 256, fps: 8, quality: 18 }
-    ];
 
     try {
         await fs.writeFile(inPath, inputBuffer);
@@ -131,6 +115,47 @@ export async function videoToSticker(inputBuffer, options = {}) {
     } finally {
         await Promise.allSettled([fs.unlink(inPath), fs.unlink(outPath)]);
     }
+}
+
+/**
+ * Mengonversi video/GIF (mp4/gif) menjadi stiker WebP animasi dengan durasi maksimal
+ * (hingga 30 detik) dengan menurunkan resolusi/FPS/kualitas sebelum memangkas durasi.
+ */
+export async function videoToSticker(inputBuffer, options = {}) {
+    return encodeStickerAttempts(
+        inputBuffer,
+        [
+            { duration: '30', size: 512, fps: 15, quality: 55 },
+            { duration: '30', size: 512, fps: 12, quality: 35 },
+            { duration: '30', size: 384, fps: 10, quality: 30 },
+            { duration: '30', size: 320, fps: 10, quality: 25 },
+            { duration: '30', size: 256, fps: 8, quality: 22 },
+            { duration: '25', size: 256, fps: 8, quality: 20 },
+            { duration: '20', size: 256, fps: 8, quality: 20 },
+            { duration: '15', size: 256, fps: 8, quality: 18 },
+            { duration: '10', size: 256, fps: 8, quality: 18 }
+        ],
+        options
+    );
+}
+
+/**
+ * Mengonversi video/GIF menjadi stiker WebP animasi PURE 512x512 (resolusi & kualitas
+ * tidak diturunkan, durasi yang dipangkas otomatis agar muat <= 950 KB).
+ */
+export async function videoToPureSticker(inputBuffer, options = {}) {
+    return encodeStickerAttempts(
+        inputBuffer,
+        [
+            { duration: '15', size: 512, fps: 15, quality: 65 },
+            { duration: '12', size: 512, fps: 15, quality: 60 },
+            { duration: '10', size: 512, fps: 15, quality: 58 },
+            { duration: '8', size: 512, fps: 15, quality: 58 },
+            { duration: '6', size: 512, fps: 15, quality: 55 },
+            { duration: '4', size: 512, fps: 15, quality: 55 }
+        ],
+        options
+    );
 }
 
 /**
