@@ -8,6 +8,9 @@ import ffmpegPath from 'ffmpeg-static';
 import webpmux from 'node-webpmux';
 
 const execFileAsync = promisify(execFile);
+const FFMPEG_BIN =
+    process.env.BOT_FFMPEG_PATH ||
+    (process.platform === 'android' ? 'ffmpeg' : ffmpegPath || 'ffmpeg');
 
 /**
  * Menambahkan metadata EXIF (nama pack & author) ke buffer WebP
@@ -54,7 +57,7 @@ export async function imageToSticker(inputBuffer, options = {}) {
     try {
         await fs.writeFile(inPath, inputBuffer);
 
-        await execFileAsync(ffmpegPath, [
+        await execFileAsync(FFMPEG_BIN, [
             '-y',
             '-i', inPath,
             '-vcodec', 'libwebp',
@@ -96,7 +99,7 @@ export async function videoToSticker(inputBuffer, options = {}) {
 
         let webpBuffer = null;
         for (const cfg of attempts) {
-            await execFileAsync(ffmpegPath, [
+            await execFileAsync(FFMPEG_BIN, [
                 '-y',
                 '-i', inPath,
                 '-t', cfg.duration,
@@ -135,7 +138,7 @@ export async function mediaToOpusAudio(inputBuffer, inputExt = 'mp4', maxDuratio
     try {
         await fs.writeFile(inPath, inputBuffer);
 
-        await execFileAsync(ffmpegPath, [
+        await execFileAsync(FFMPEG_BIN, [
             '-y',
             '-i', inPath,
             '-t', String(maxDurationSec),
@@ -162,7 +165,7 @@ export async function stickerToImage(webpBuffer) {
 
     try {
         await fs.writeFile(inPath, webpBuffer);
-        await execFileAsync(ffmpegPath, ['-y', '-i', inPath, '-vframes', '1', outPath]);
+        await execFileAsync(FFMPEG_BIN, ['-y', '-i', inPath, '-vframes', '1', outPath]);
         return await fs.readFile(outPath);
     } finally {
         await Promise.allSettled([fs.unlink(inPath), fs.unlink(outPath)]);
@@ -185,10 +188,101 @@ export async function mediaToMp3(inputBuffer, inputExt = 'mp4') {
 
     try {
         await fs.writeFile(inPath, inputBuffer);
-        await execFileAsync(ffmpegPath, [
+        await execFileAsync(FFMPEG_BIN, [
             '-y',
             '-i', inPath,
             '-vn',
+            '-c:a', 'libmp3lame',
+            '-b:a', '128k',
+            outPath
+        ]);
+        return await fs.readFile(outPath);
+    } finally {
+        await Promise.allSettled([fs.unlink(inPath), fs.unlink(outPath)]);
+    }
+}
+
+/**
+ * Mengaplikasikan filter video FFmpeg pada gambar (atau stiker statis) dan menghasilkan PNG.
+ */
+export async function applyImageFilter(inputBuffer, vfFilter, inputExt = 'png') {
+    const inPath = tempFile(inputExt);
+    const outPath = tempFile('png');
+
+    try {
+        await fs.writeFile(inPath, inputBuffer);
+        await execFileAsync(FFMPEG_BIN, ['-y', '-i', inPath, '-vf', vfFilter, '-vframes', '1', outPath]);
+        return await fs.readFile(outPath);
+    } finally {
+        await Promise.allSettled([fs.unlink(inPath), fs.unlink(outPath)]);
+    }
+}
+
+/**
+ * Mengonversi stiker WebP animasi atau video ke MP4 (cocok untuk .togif / .tovid).
+ */
+export async function mediaToMp4(inputBuffer, inputExt = 'webp') {
+    const inPath = tempFile(inputExt);
+    const outPath = tempFile('mp4');
+
+    try {
+        await fs.writeFile(inPath, inputBuffer);
+        await execFileAsync(FFMPEG_BIN, [
+            '-y',
+            '-i', inPath,
+            '-movflags', 'faststart',
+            '-pix_fmt', 'yuv420p',
+            '-vf', 'scale=trunc(iw/2)*2:trunc(ih/2)*2',
+            '-c:v', 'libx264',
+            '-preset', 'veryfast',
+            outPath
+        ]);
+        return await fs.readFile(outPath);
+    } finally {
+        await Promise.allSettled([fs.unlink(inPath), fs.unlink(outPath)]);
+    }
+}
+
+/**
+ * Mengaplikasikan filter visual/kecepatan/reverse pada video.
+ */
+export async function transformVideo(inputBuffer, { vf = '', af = '', reverse = false } = {}) {
+    const inPath = tempFile('mp4');
+    const outPath = tempFile('mp4');
+
+    try {
+        await fs.writeFile(inPath, inputBuffer);
+        const args = ['-y', '-i', inPath];
+
+        if (reverse) {
+            args.push('-vf', 'reverse', '-af', 'areverse');
+        } else {
+            if (vf) args.push('-vf', vf);
+            if (af) args.push('-af', af);
+        }
+
+        args.push('-c:v', 'libx264', '-preset', 'veryfast', '-pix_fmt', 'yuv420p', outPath);
+        await execFileAsync(FFMPEG_BIN, args);
+        return await fs.readFile(outPath);
+    } finally {
+        await Promise.allSettled([fs.unlink(inPath), fs.unlink(outPath)]);
+    }
+}
+
+/**
+ * Mengaplikasikan efek audio FFmpeg dan mengembalikan buffer MP3.
+ */
+export async function transformAudio(inputBuffer, inputExt = 'ogg', afFilter = 'anull') {
+    const inPath = tempFile(inputExt);
+    const outPath = tempFile('mp3');
+
+    try {
+        await fs.writeFile(inPath, inputBuffer);
+        await execFileAsync(FFMPEG_BIN, [
+            '-y',
+            '-i', inPath,
+            '-vn',
+            '-af', afFilter,
             '-c:a', 'libmp3lame',
             '-b:a', '128k',
             outPath

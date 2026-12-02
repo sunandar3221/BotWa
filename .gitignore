@@ -4,14 +4,3 @@ auth_test/
 .env
 *.log
 temp_*
-
-# Android build & downloaded native binaries
-android/.gradle/
-android/build/
-android/app/build/
-android/app/release.keystore
-android/app/src/main/jniLibs/
-android/app/src/main/cpp/libnode/
-android/app/src/main/assets/bot/node_modules/
-android/local.properties
-dist/

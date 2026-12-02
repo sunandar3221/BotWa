@@ -1,28 +1,89 @@
-# BotWa — Bot WhatsApp Stiker Video & Stiker Audio
+# BotWa — Bot WhatsApp Stiker, Brat, & Audio
 
-Bot WhatsApp berbasis `@whiskeysockets/baileys` dan `ffmpeg` untuk mengubah **gambar/video/GIF menjadi stiker WebP** dan **video menjadi Stiker Audio (Sound Sticker) asli WhatsApp**, dengan dukungan login **Pairing Code** maupun **QR Code**.
+Bot WhatsApp berbasis `@whiskeysockets/baileys` dan `ffmpeg` dengan dukungan login **Pairing Code** maupun **QR Code**, berjalan lancar di **Android (Termux)** maupun **Windows (PowerShell)**.
 
-## Fitur Utama
-- **Login Fleksibel**: Mendukung **Pairing Code** (kode 8 digit tanpa scan QR) dan **QR Code**.
-- **Stiker Gambar & Video (`.s` / `.stiker`)**: Konversi gambar/video/GIF hingga durasi maksimal **10 detik** menjadi stiker WebP `512×512` lengkap dengan metadata pack & author (`node-webpmux`).
-- **Stiker Audio Asli WA (`.sa` / `.stikeraudio`)**: Mengonversi video menjadi stiker animasi WebP + audio OGG Opus yang tertanam langsung di dalam `StickerMessage`.
-- **Voice Note (`.tovn` / `.toaudio`)**: Ekstrak/konversi video atau audio menjadi Voice Note (OGG Opus PTT).
+---
 
-## Versi Android (APK)
-BotWa tersedia sebagai aplikasi Android (`arm64-v8a`) untuk **hosting bot langsung di HP Android** (berjalan sebagai *Foreground Service* di latar belakang) dengan dukungan **Pairing Code** maupun **QR Code** langsung dari layar aplikasi.
-- Build APK dilakukan otomatis melalui **GitHub Actions** ([android-release.yml](.github/workflows/android-release.yml)).
-- File APK siap instal (`BotWa-Android-arm64.apk`) otomatis tersedia di tab **Releases** GitHub.
+## Cara Pakai di Android (Termux)
 
-## Cara Menjalankan (PC / Server)
-1. Install dependensi:
+1. Instal aplikasi **Termux** dari F-Droid atau GitHub Releases (hindari versi Play Store yang usang).
+2. Buka Termux, lalu jalankan perintah satu baris ini:
    ```bash
-   npm install
+   curl -sSL https://raw.githubusercontent.com/sunandar3221/BotWa/main/install-termux.sh | bash
    ```
-2. Jalankan bot:
+3. Script [install-termux.sh](install-termux.sh) otomatis:
+   - Memperbarui paket Termux.
+   - Menginstal `nodejs-lts`, `ffmpeg`, dan `git`.
+   - Mengunduh kode `BotWa` ke `~/BotWa` dan menginstal dependensi.
+   - Menjalankan bot secara otomatis.
+4. Pilih metode login:
+   - Ketik **`1`** untuk **Pairing Code** (masukkan nomor WA bot, mis. `6281234567890`, lalu masukkan kode 8 digit di *WhatsApp → Perangkat Tertaut → Tautkan dengan nomor telepon saja*).
+   - Ketik **`2`** untuk **QR Code**.
+5. Untuk menjalankan ulang bot di lain waktu:
    ```bash
+   cd ~/BotWa && npm start
+   ```
+
+---
+
+## Cara Pakai di Windows (PowerShell)
+
+1. Buka **PowerShell**, lalu jalankan:
+   ```powershell
+   irm https://raw.githubusercontent.com/sunandar3221/BotWa/main/install-windows.ps1 | iex
+   ```
+2. Script [install-windows.ps1](install-windows.ps1) otomatis mengecek/menginstal `Git` & `Node.js LTS` via `winget`, mengunduh `BotWa` ke `$HOME\BotWa`, menginstal dependensi, dan menjalankan bot.
+3. Untuk menjalankan ulang di lain waktu:
+   ```powershell
+   cd $HOME\BotWa
    npm start
    ```
-3. Pilih metode login (`1` Pairing Code atau `2` QR Code).
+
+---
+
+## Daftar Command WhatsApp
+
+### Stiker & Brat
+- `.s` / `.stiker` — Gambar atau video (maks 10 detik) jadi stiker (`NamaPack|Author` opsional)
+- `.sa` / `.stikeraudio` — Video jadi Stiker Audio (Sound Sticker asli WA)
+- `.brat <teks>` — Stiker Brat hijau klasik
+- `.bratwhite <teks>` — Stiker Brat latar putih
+- `.bratanim <teks>` / `.bratvid <teks>` — Stiker Brat animasi kata-per-kata
+
+### Konverter & Editor Media
+- `.toimg` — Reply stiker ➔ gambar PNG
+- `.togif` — Reply stiker animasi/video ➔ GIF
+- `.tovid` / `.tomedia` — Reply stiker animasi ➔ video MP4
+- `.wm <pack>|<author>` — Reply stiker ➔ ganti watermark pack
+- `.flip` — Balik gambar/stiker secara horizontal
+- `.flop` — Balik gambar/stiker secara vertikal
+- `.rotate <90|180|270>` — Putar gambar/video/stiker
+- `.grayscale` / `.bw` — Efek hitam-putih
+- `.invert` — Efek warna negatif
+- `.blur` — Efek blur
+- `.speed <0.5-2.0>` — Ubah kecepatan video/audio
+- `.reverse` — Putar balik video/audio
+
+### Efek Audio
+- `.tovn` — Video/audio ➔ Voice Note (OGG Opus)
+- `.tomp3` — Video/audio ➔ file MP3
+- `.bass` — Efek Bass Boost
+- `.nightcore` — Efek Nightcore
+- `.robot` — Efek suara robot
+- `.tupai` / `.chipmunk` — Efek suara tupai
+
+### Fun & Utilitas
+- `.quote` / `.q` — Kutipan bijak acak
+- `.pantun` — Pantun acak
+- `.fakta` — Fakta unik acak
+- `.khodam <nama>` — Cek khodam
+- `.cekjodoh <nama1>|<nama2>` — Cek kecocokan nama
+- `.calc <ekspresi>` — Kalkulator cepat
+- `.ping` — Cek respon & uptime bot
+- `.info` — Info bot & lisensi
+- `.menu` / `.help` — Tampilkan menu
+
+---
 
 ## Lisensi
-Proyek ini dilisensikan di bawah **GNU Affero General Public License v3.0 (AGPL-3.0)** murni — lihat file [LICENSE](LICENSE).
+Proyek ini dilisensikan di bawah **GNU Affero General Public License v3.0 (AGPL-3.0)** — lihat file [LICENSE](LICENSE).

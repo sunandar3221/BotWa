@@ -10,39 +10,81 @@ import {
     mediaToOpusAudio,
     stickerToImage,
     changeStickerExif,
-    mediaToMp3
+    mediaToMp3,
+    applyImageFilter,
+    mediaToMp4,
+    transformVideo,
+    transformAudio
 } from './sticker.js';
 import { createBratSticker, createAnimatedBratSticker } from './brat.js';
+import {
+    getRandomQuote,
+    getRandomPantun,
+    getRandomFact,
+    checkKhodam,
+    checkJodoh,
+    safeCalculate
+} from './fun.js';
 
 const silentLogger = pino({ level: 'silent' });
 const startTime = Date.now();
 
 const HELP_TEXT = `*🤖 Menu BotStiker WA*
 
-1️⃣ *Stiker Gambar / Video / GIF*
-• \`.s\` / \`.stiker\` — Ubah gambar/video (maks 10 detik) jadi stiker
-• \`.s NamaPack|Author\` — Custom nama pack & author
+1️⃣ *Stiker & Brat*
+• \`.s\` / \`.stiker\` — Gambar/video (maks 10d) ➔ stiker
+• \`.s NamaPack|Author\` — Stiker dengan custom pack
+• \`.sa\` / \`.stikeraudio\` — Video ➔ stiker audio asli WA
+• \`.brat <teks>\` — Stiker Brat hijau
+• \`.bratwhite <teks>\` — Stiker Brat putih
+• \`.bratanim <teks>\` / \`.bratvid <teks>\` — Stiker Brat animasi
 
-2️⃣ *Stiker Audio (Sound Sticker Asli WA)*
-• \`.sa\` / \`.stikeraudio\` — Video ➔ stiker bersuara asli WA
+2️⃣ *Konverter & Editor Stiker/Media*
+• \`.toimg\` — Stiker ➔ gambar PNG
+• \`.togif\` — Stiker animasi/video ➔ GIF
+• \`.tovid\` / \`.tomedia\` — Stiker animasi ➔ video MP4
+• \`.wm <pack>|<author>\` — Ganti watermark stiker
+• \`.flip\` / \`.flop\` — Balik gambar/stiker horizontal/vertikal
+• \`.rotate <90|180|270>\` — Putar gambar/video/stiker
+• \`.grayscale\` / \`.bw\` — Efek hitam-putih
+• \`.invert\` — Efek warna negatif
+• \`.blur\` — Efek blur
+• \`.speed <0.5-2.0>\` — Ubah kecepatan video/audio
+• \`.reverse\` — Putar balik video/audio
 
-3️⃣ *Brat Generator (Teks ➔ Stiker Brat)*
-• \`.brat <teks>\` — Stiker Brat hijau klasik
-• \`.bratwhite <teks>\` — Stiker Brat latar putih
-• \`.bratanim <teks>\` / \`.bratvid <teks>\` — Stiker Brat animasi kata-per-kata
-
-4️⃣ *Alat Media & Stiker*
-• \`.toimg\` — Reply stiker ➔ gambar PNG
-• \`.wm <pack>|<author>\` — Reply stiker ➔ ganti watermark pack
+3️⃣ *Efek Audio & Suara*
 • \`.tovn\` — Video/audio ➔ Voice Note
-• \`.tomp3\` — Video/audio ➔ file MP3
+• \`.tomp3\` — Video/audio ➔ MP3
+• \`.bass\` — Efek Bass Boost
+• \`.nightcore\` — Efek Nightcore
+• \`.robot\` — Efek suara robot
+• \`.tupai\` / \`.chipmunk\` — Efek suara tupai
 
-5️⃣ *Utilitas*
-• \`.ping\` — Cek kecepatan respon & uptime bot
-• \`.info\` — Info bot & lisensi
-• \`.menu\` / \`.help\` — Tampilkan menu ini
+4️⃣ *Fun & Utilitas*
+• \`.quote\` / \`.pantun\` / \`.fakta\` — Konten acak
+• \`.khodam <nama>\` — Cek khodam
+• \`.cekjodoh <nama1>|<nama2>\` — Cek kecocokan
+• \`.calc <ekspresi>\` — Kalkulator
+• \`.ping\` / \`.info\` — Cek status & info bot
 
-_BotWa by Sunandar (AGPL-3.0)_`;
+_BotWa by Sunandar (GNU AGPL-3.0)_`;
+
+const IMAGE_FILTERS = {
+    flip: 'hflip',
+    flop: 'vflip',
+    grayscale: 'format=gray',
+    bw: 'format=gray',
+    invert: 'negate',
+    blur: 'boxblur=5:1'
+};
+
+const AUDIO_EFFECTS = {
+    bass: 'bass=g=12:f=110:w=0.6',
+    nightcore: 'asetrate=44100*1.25,aresample=44100,atempo=1.05',
+    robot: "afftfilt=real='hypot(re,im)*sin(0)':imag='hypot(re,im)*cos(0)':win_size=512:overlap=0.75",
+    tupai: 'asetrate=44100*1.5,aresample=44100',
+    chipmunk: 'asetrate=44100*1.5,aresample=44100'
+};
 
 function extractCommandAndMedia(msg) {
     const m = msg.message;
@@ -148,7 +190,15 @@ export async function handleIncomingMessage(sock, msg, botStartTimeSec = 0) {
         return;
     }
 
-    // Brat Generator (Statis & Animasi)
+    // Fun & Utilitas teks
+    if (cmd === 'quote' || cmd === 'q') return void (await sock.sendMessage(jid, { text: getRandomQuote() }, { quoted: msg }));
+    if (cmd === 'pantun') return void (await sock.sendMessage(jid, { text: getRandomPantun() }, { quoted: msg }));
+    if (cmd === 'fakta') return void (await sock.sendMessage(jid, { text: getRandomFact() }, { quoted: msg }));
+    if (cmd === 'khodam') return void (await sock.sendMessage(jid, { text: checkKhodam(argsText) }, { quoted: msg }));
+    if (cmd === 'cekjodoh') return void (await sock.sendMessage(jid, { text: checkJodoh(argsText) }, { quoted: msg }));
+    if (cmd === 'calc') return void (await sock.sendMessage(jid, { text: safeCalculate(argsText) }, { quoted: msg }));
+
+    // Brat Generator
     if (cmd === 'brat' || cmd === 'bratwhite' || cmd === 'bratanim' || cmd === 'bratvid') {
         let bratText = argsText.trim();
         let animated = cmd === 'bratanim' || cmd === 'bratvid';
@@ -275,6 +325,159 @@ export async function handleIncomingMessage(sock, msg, botStartTimeSec = 0) {
             console.error('Gagal toimg:', err?.message || err);
             await sock.sendMessage(jid, { react: { text: '❌', key: msg.key } });
             await sock.sendMessage(jid, { text: '⚠️ Gagal mengubah stiker ke gambar.' }, { quoted: msg });
+        }
+        return;
+    }
+
+    // Stiker animasi / video -> GIF atau MP4
+    if (cmd === 'togif' || cmd === 'tovid' || cmd === 'tomedia') {
+        if (!targetMsg || (mediaType !== 'sticker' && mediaType !== 'video')) {
+            await sock.sendMessage(jid, { text: `❌ Reply *stiker animasi/video* dengan \`.${cmd}\`` }, { quoted: msg });
+            return;
+        }
+
+        await sock.sendMessage(jid, { react: { text: '⏳', key: msg.key } });
+        try {
+            const buffer = await downloadMediaMessage(targetMsg, 'buffer', {}, { logger: silentLogger });
+            const mp4Buffer = await mediaToMp4(buffer, mediaType === 'sticker' ? 'webp' : 'mp4');
+            await sock.sendMessage(
+                jid,
+                { video: mp4Buffer, gifPlayback: cmd === 'togif' },
+                { quoted: msg }
+            );
+            await sock.sendMessage(jid, { react: { text: '✅', key: msg.key } });
+        } catch (err) {
+            console.error(`Gagal ${cmd}:`, err?.message || err);
+            await sock.sendMessage(jid, { react: { text: '❌', key: msg.key } });
+            await sock.sendMessage(jid, { text: `⚠️ Gagal mengonversi ke ${cmd === 'togif' ? 'GIF' : 'video'}.` }, { quoted: msg });
+        }
+        return;
+    }
+
+    // Filter Gambar/Stiker (.flip, .flop, .grayscale, .bw, .invert, .blur)
+    if (IMAGE_FILTERS[cmd]) {
+        if (!targetMsg || (mediaType !== 'image' && mediaType !== 'sticker')) {
+            await sock.sendMessage(jid, { text: `❌ Kirim/reply *gambar atau stiker* dengan \`.${cmd}\`` }, { quoted: msg });
+            return;
+        }
+
+        await sock.sendMessage(jid, { react: { text: '⏳', key: msg.key } });
+        try {
+            const buffer = await downloadMediaMessage(targetMsg, 'buffer', {}, { logger: silentLogger });
+            const pngOut = await applyImageFilter(buffer, IMAGE_FILTERS[cmd], mediaType === 'sticker' ? 'webp' : 'png');
+            if (mediaType === 'sticker') {
+                const stickerOut = await imageToSticker(pngOut, { packname: 'BotWa', author: 'Sunandar' });
+                await sock.sendMessage(jid, { sticker: stickerOut }, { quoted: msg });
+            } else {
+                await sock.sendMessage(jid, { image: pngOut }, { quoted: msg });
+            }
+            await sock.sendMessage(jid, { react: { text: '✅', key: msg.key } });
+        } catch (err) {
+            console.error(`Gagal ${cmd}:`, err?.message || err);
+            await sock.sendMessage(jid, { react: { text: '❌', key: msg.key } });
+            await sock.sendMessage(jid, { text: `⚠️ Gagal menerapkan efek \`.${cmd}\`.` }, { quoted: msg });
+        }
+        return;
+    }
+
+    // Rotate (.rotate 90|180|270)
+    if (cmd === 'rotate') {
+        if (!targetMsg || (mediaType !== 'image' && mediaType !== 'sticker' && mediaType !== 'video')) {
+            await sock.sendMessage(jid, { text: '❌ Kirim/reply *gambar/video/stiker* dengan `.rotate 90` (90/180/270)' }, { quoted: msg });
+            return;
+        }
+        const deg = argsText.trim() || '90';
+        const vfMap = {
+            '90': 'transpose=1',
+            '180': 'transpose=2,transpose=2',
+            '270': 'transpose=2'
+        };
+        const vf = vfMap[deg];
+        if (!vf) {
+            await sock.sendMessage(jid, { text: '❌ Sudut harus `90`, `180`, atau `270`.' }, { quoted: msg });
+            return;
+        }
+
+        await sock.sendMessage(jid, { react: { text: '⏳', key: msg.key } });
+        try {
+            const buffer = await downloadMediaMessage(targetMsg, 'buffer', {}, { logger: silentLogger });
+            if (mediaType === 'video') {
+                const out = await transformVideo(buffer, { vf });
+                await sock.sendMessage(jid, { video: out }, { quoted: msg });
+            } else {
+                const pngOut = await applyImageFilter(buffer, vf, mediaType === 'sticker' ? 'webp' : 'png');
+                if (mediaType === 'sticker') {
+                    await sock.sendMessage(jid, { sticker: await imageToSticker(pngOut) }, { quoted: msg });
+                } else {
+                    await sock.sendMessage(jid, { image: pngOut }, { quoted: msg });
+                }
+            }
+            await sock.sendMessage(jid, { react: { text: '✅', key: msg.key } });
+        } catch (err) {
+            console.error('Gagal rotate:', err?.message || err);
+            await sock.sendMessage(jid, { react: { text: '❌', key: msg.key } });
+            await sock.sendMessage(jid, { text: '⚠️ Gagal memutar media.' }, { quoted: msg });
+        }
+        return;
+    }
+
+    // Speed (.speed 0.5-2.0) & Reverse (.reverse)
+    if (cmd === 'speed' || cmd === 'reverse') {
+        if (!targetMsg || (mediaType !== 'video' && mediaType !== 'audio')) {
+            await sock.sendMessage(jid, { text: `❌ Kirim/reply *video/audio* dengan \`.${cmd}\`` }, { quoted: msg });
+            return;
+        }
+
+        await sock.sendMessage(jid, { react: { text: '⏳', key: msg.key } });
+        try {
+            const buffer = await downloadMediaMessage(targetMsg, 'buffer', {}, { logger: silentLogger });
+            if (cmd === 'reverse') {
+                if (mediaType === 'video') {
+                    const out = await transformVideo(buffer, { reverse: true });
+                    await sock.sendMessage(jid, { video: out }, { quoted: msg });
+                } else {
+                    const out = await transformAudio(buffer, 'ogg', 'areverse');
+                    await sock.sendMessage(jid, { audio: out, mimetype: 'audio/mpeg', ptt: false }, { quoted: msg });
+                }
+            } else {
+                const spd = Math.min(2.0, Math.max(0.5, parseFloat(argsText) || 1.5));
+                if (mediaType === 'video') {
+                    const out = await transformVideo(buffer, {
+                        vf: `setpts=${(1 / spd).toFixed(2)}*PTS`,
+                        af: `atempo=${spd}`
+                    });
+                    await sock.sendMessage(jid, { video: out }, { quoted: msg });
+                } else {
+                    const out = await transformAudio(buffer, 'ogg', `atempo=${spd}`);
+                    await sock.sendMessage(jid, { audio: out, mimetype: 'audio/mpeg', ptt: false }, { quoted: msg });
+                }
+            }
+            await sock.sendMessage(jid, { react: { text: '✅', key: msg.key } });
+        } catch (err) {
+            console.error(`Gagal ${cmd}:`, err?.message || err);
+            await sock.sendMessage(jid, { react: { text: '❌', key: msg.key } });
+            await sock.sendMessage(jid, { text: `⚠️ Gagal memproses \`.${cmd}\`.` }, { quoted: msg });
+        }
+        return;
+    }
+
+    // Efek Audio (.bass, .nightcore, .robot, .tupai, .chipmunk)
+    if (AUDIO_EFFECTS[cmd]) {
+        if (!targetMsg || (mediaType !== 'audio' && mediaType !== 'video')) {
+            await sock.sendMessage(jid, { text: `❌ Kirim/reply *audio/VN/video* dengan \`.${cmd}\`` }, { quoted: msg });
+            return;
+        }
+
+        await sock.sendMessage(jid, { react: { text: '⏳', key: msg.key } });
+        try {
+            const buffer = await downloadMediaMessage(targetMsg, 'buffer', {}, { logger: silentLogger });
+            const out = await transformAudio(buffer, mediaType === 'video' ? 'mp4' : 'ogg', AUDIO_EFFECTS[cmd]);
+            await sock.sendMessage(jid, { audio: out, mimetype: 'audio/mpeg', ptt: false }, { quoted: msg });
+            await sock.sendMessage(jid, { react: { text: '✅', key: msg.key } });
+        } catch (err) {
+            console.error(`Gagal efek ${cmd}:`, err?.message || err);
+            await sock.sendMessage(jid, { react: { text: '❌', key: msg.key } });
+            await sock.sendMessage(jid, { text: `⚠️ Gagal menerapkan efek \`.${cmd}\`.` }, { quoted: msg });
         }
         return;
     }

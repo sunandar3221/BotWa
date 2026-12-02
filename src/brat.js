@@ -10,7 +10,11 @@ import webpmux from 'node-webpmux';
 const execFileAsync = promisify(execFile);
 
 function getFfmpegPath(customFfmpeg) {
-    return customFfmpeg || ffmpegPath;
+    return (
+        customFfmpeg ||
+        process.env.BOT_FFMPEG_PATH ||
+        (process.platform === 'android' ? 'ffmpeg' : ffmpegPath || 'ffmpeg')
+    );
 }
 
 function getTempDir() {
