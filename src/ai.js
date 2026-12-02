@@ -29,6 +29,12 @@ export const AI_PROVIDERS = {
         name: 'DeepSeek',
         defaultModel: 'deepseek-chat',
         url: 'https://api.deepseek.com/chat/completions'
+    },
+    cloudflare: {
+        name: 'Cloudflare Workers AI',
+        defaultModel: '@cf/meta/llama-3.1-8b-instruct',
+        url: (model, accountId) =>
+            `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accountId)}/ai/run/${model}`
     }
 };
 
@@ -52,51 +58,110 @@ export async function setupAiProvider(argsText) {
 
     if (parts.length === 0) {
         const active = config.activeProvider || 'Belum diatur';
+        const activeModel = config.providers?.[active]?.model || '-';
         const configured = Object.keys(config.providers || {});
         return [
             `*⚙️ Pengaturan AI (.aisetup)*`,
-            `• Provider Aktif: *${active}*`,
+            `• Provider Aktif: *${active}* (\`${activeModel}\`)`,
             `• Sudah Dikonfigurasi: ${configured.length ? configured.join(', ') : '_kosong_'}`,
             `• Provider Tersedia: \`${providerList}\``,
             ``,
             `*Cara Setup:*`,
-            `\`.aisetup <provider> <api_key> [model]\``,
-            `Contoh:`,
-            `• \`.aisetup gemini AIzaSy...\``,
-            `• \`.aisetup groq gsk_...\``,
-            `• \`.aisetup openai sk-... gpt-4o-mini\``,
+            `• \`.aisetup <provider> <api_key> [model]\``,
+            `• Cloudflare Workers AI: \`.aisetup cloudflare <account_id> <api_token> [model]\``,
+            `• Custom Worker URL: \`.aisetup cloudflare https://worker-anda.workers.dev [api_key] [model]\``,
+            ``,
+            `*Ganti Model Tanpa Ulang Token/Provider:*`,
+            `• \`.aisetup model <nama_model>\``,
             ``,
             `*Ganti Provider Aktif:*`,
-            `\`.aisetup provider <nama>\``
+            `• \`.aisetup provider <nama>\``
         ].join('\n');
     }
 
-    if (parts[0].toLowerCase() === 'provider' && parts[1]) {
+    const sub = parts[0].toLowerCase();
+
+    // Ganti model langsung tanpa perlu masukkan token & provider lagi
+    if (sub === 'model') {
+        const newModel = parts[1];
+        if (!newModel) {
+            return '❌ Masukkan nama model! Contoh:\n`.aisetup model gemini-2.5-pro`\n`.aisetup model @cf/meta/llama-3.3-70b-instruct-fp8-fast`';
+        }
+        const active = config.activeProvider;
+        if (!active || !config.providers?.[active]) {
+            return '❌ Belum ada provider AI yang aktif. Setup dulu dengan `.aisetup`.';
+        }
+        config.providers[active].model = newModel;
+        await saveAiConfig(config);
+        return `✅ Model untuk *${AI_PROVIDERS[active]?.name || active}* diubah ke \`${newModel}\` (token tetap tersimpan).`;
+    }
+
+    // Ganti provider aktif tanpa perlu masukkan token lagi
+    if (sub === 'provider' && parts[1]) {
         const target = parts[1].toLowerCase();
         if (!AI_PROVIDERS[target]) {
             return `❌ Provider \`${target}\` tidak dikenal. Pilihan: \`${providerList}\``;
         }
-        if (!config.providers?.[target]?.apiKey) {
-            return `❌ Provider \`${target}\` belum punya API key. Jalankan:\n\`.aisetup ${target} <api_key>\``;
+        if (!config.providers?.[target]?.apiKey && !config.providers?.[target]?.workerUrl) {
+            return `❌ Provider \`${target}\` belum disetup. Jalankan \`.aisetup\` untuk melihat formatnya.`;
         }
         config.activeProvider = target;
         await saveAiConfig(config);
         return `✅ Provider AI aktif diganti ke *${AI_PROVIDERS[target].name}* (\`${config.providers[target].model}\`).`;
     }
 
-    const provider = parts[0].toLowerCase();
-    const apiKey = parts[1];
-    const model = parts[2] || AI_PROVIDERS[provider]?.defaultModel;
-
+    const provider = sub;
     if (!AI_PROVIDERS[provider]) {
         return `❌ Provider \`${provider}\` tidak dikenal.\nPilihan tersedia: \`${providerList}\``;
     }
+
+    config.providers = config.providers || {};
+
+    // Setup khusus Cloudflare Workers AI / Custom Worker URL
+    if (provider === 'cloudflare') {
+        const arg1 = parts[1];
+        if (!arg1) {
+            return '❌ Format Cloudflare:\n• `.aisetup cloudflare <account_id> <api_token> [model]`\n• `.aisetup cloudflare https://worker-anda.workers.dev [api_key] [model]`';
+        }
+
+        if (arg1.startsWith('http://') || arg1.startsWith('https://')) {
+            const workerUrl = arg1;
+            const apiKey = parts[2] || '';
+            const model = parts[3] || AI_PROVIDERS.cloudflare.defaultModel;
+            config.activeProvider = 'cloudflare';
+            config.providers.cloudflare = { workerUrl, apiKey, model };
+            await saveAiConfig(config);
+            return `✅ *Cloudflare Worker* berhasil disimpan!\n• URL: \`${workerUrl}\`\n• Model: \`${model}\``;
+        }
+
+        let accountId = arg1;
+        let apiKey = parts[2];
+        let model = parts[3];
+        if (arg1.includes(':')) {
+            const [acc, tok] = arg1.split(':');
+            accountId = acc;
+            apiKey = tok;
+            model = parts[2];
+        }
+
+        if (!accountId || !apiKey) {
+            return '❌ Masukkan Account ID dan API Token Cloudflare!\nContoh: `.aisetup cloudflare <account_id> <api_token>`';
+        }
+        const finalModel = model || AI_PROVIDERS.cloudflare.defaultModel;
+        config.activeProvider = 'cloudflare';
+        config.providers.cloudflare = { accountId, apiKey, model: finalModel };
+        await saveAiConfig(config);
+        return `✅ *Cloudflare Workers AI* berhasil disimpan & diaktifkan!\n• Model: \`${finalModel}\`\n• Ganti model kapan saja dengan \`.aisetup model <nama_model>\``;
+    }
+
+    const apiKey = parts[1];
+    const model = parts[2] || AI_PROVIDERS[provider].defaultModel;
+
     if (!apiKey) {
         return `❌ API key belum dimasukkan!\nContoh: \`.aisetup ${provider} <api_key>\``;
     }
 
     config.activeProvider = provider;
-    config.providers = config.providers || {};
     config.providers[provider] = { apiKey, model };
     await saveAiConfig(config);
 
@@ -108,7 +173,7 @@ export async function askAi(prompt) {
     const providerKey = config.activeProvider;
     const providerCfg = config.providers?.[providerKey];
 
-    if (!providerKey || !providerCfg?.apiKey) {
+    if (!providerKey || !providerCfg || (!providerCfg.apiKey && !providerCfg.workerUrl)) {
         return '⚠️ AI belum disetup. Ketik `.aisetup` untuk melihat cara memilih provider & memasukkan API key.';
     }
 
@@ -129,6 +194,33 @@ export async function askAi(prompt) {
         }
         const reply = data?.candidates?.[0]?.content?.parts?.map((p) => p.text).join('')?.trim();
         return reply || '⚠️ AI tidak mengembalikan jawaban.';
+    }
+
+    if (providerKey === 'cloudflare') {
+        const endpoint = providerCfg.workerUrl || spec.url(model, providerCfg.accountId);
+        const headers = { 'Content-Type': 'application/json' };
+        if (providerCfg.apiKey) {
+            headers.Authorization = `Bearer ${providerCfg.apiKey}`;
+        }
+        const res = await fetch(endpoint, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({
+                model,
+                messages: [{ role: 'user', content: prompt }]
+            })
+        });
+        const data = await res.json();
+        if (!res.ok || data?.success === false) {
+            const errMsg = data?.errors?.[0]?.message || data?.error?.message || `HTTP ${res.status}`;
+            throw new Error(errMsg);
+        }
+        const reply =
+            data?.result?.response ||
+            data?.result?.choices?.[0]?.message?.content ||
+            data?.choices?.[0]?.message?.content ||
+            data?.response;
+        return String(reply || '').trim() || '⚠️ AI tidak mengembalikan jawaban.';
     }
 
     // OpenAI-compatible providers: openai, groq, openrouter, deepseek

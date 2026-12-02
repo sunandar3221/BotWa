@@ -44,8 +44,10 @@ Bot WhatsApp berbasis `@whiskeysockets/baileys` dan `ffmpeg` dengan dukungan log
 ## Daftar Command WhatsApp
 
 ### AI Assistant (Multi-Provider)
-- `.aisetup` — Lihat status, daftar provider (`gemini`, `openai`, `groq`, `openrouter`, `deepseek`), dan cara setup API key
+- `.aisetup` — Lihat status, daftar provider (`gemini`, `openai`, `groq`, `openrouter`, `deepseek`, `cloudflare`), dan cara setup API key
 - `.aisetup <provider> <api_key> [model]` — Simpan & aktifkan provider AI (contoh: `.aisetup gemini AIzaSy...`)
+- `.aisetup cloudflare <account_id> <api_token> [model]` — Setup Cloudflare Workers AI (atau pakai URL worker: `.aisetup cloudflare https://...workers.dev [api_key] [model]`)
+- `.aisetup model <nama_model>` — Ganti model AI aktif tanpa perlu memasukkan ulang token & provider
 - `.aisetup provider <nama>` — Ganti provider AI yang aktif
 - `.ai <pertanyaan>` — Tanya AI (bisa reply pesan sebagai konteks)
 

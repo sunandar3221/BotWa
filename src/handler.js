@@ -46,7 +46,8 @@ const startTime = Date.now();
 const HELP_TEXT = `*🤖 Menu BotStiker WA*
 
 1️⃣ *AI Assistant (Multi-Provider)*
-• \`.aisetup\` — Setup & pilih provider AI (Gemini, OpenAI, Groq, OpenRouter, DeepSeek)
+• \`.aisetup\` — Setup & pilih provider AI (Gemini, OpenAI, Groq, OpenRouter, DeepSeek, Cloudflare)
+• \`.aisetup model <model>\` — Ganti model tanpa ulang token/provider
 • \`.ai <pertanyaan>\` — Tanya AI (bisa reply pesan sebagai konteks)
 
 2️⃣ *Stiker & Brat*
