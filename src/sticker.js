@@ -159,16 +159,17 @@ export async function videoToPureSticker(inputBuffer, options = {}) {
 }
 
 /**
- * Mengekstrak/mengonversi audio dari video atau file audio ke format OGG Opus (WA Audio/VN).
+ * Mengekstrak/mengonversi audio dari video atau file audio ke format OGG Opus (WA Audio/VN)
+ * beserta durasi aktual (detik) dari output FFmpeg.
  */
-export async function mediaToOpusAudio(inputBuffer, inputExt = 'mp4', maxDurationSec = 60) {
+export async function mediaToOpusAudioWithMeta(inputBuffer, inputExt = 'mp4', maxDurationSec = 30) {
     const inPath = tempFile(inputExt);
     const outPath = tempFile('ogg');
 
     try {
         await fs.writeFile(inPath, inputBuffer);
 
-        await execFileAsync(FFMPEG_BIN, [
+        const { stderr } = await execFileAsync(FFMPEG_BIN, [
             '-y',
             '-i', inPath,
             '-t', String(maxDurationSec),
@@ -176,18 +177,37 @@ export async function mediaToOpusAudio(inputBuffer, inputExt = 'mp4', maxDuratio
             '-sn',
             '-dn',
             '-c:a', 'libopus',
-            '-b:a', '64k',
+            '-b:a', '32k',
+            '-vbr', 'on',
             '-ac', '1',
             '-ar', '48000',
-            '-application', 'audio',
+            '-application', 'voip',
             '-frame_duration', '20',
             outPath
         ]);
 
-        return await fs.readFile(outPath);
+        let seconds = 1;
+        const matches = [...String(stderr || '').matchAll(/time=(\d+):(\d+):(\d+(?:\.\d+)?)/g)];
+        if (matches.length > 0) {
+            const last = matches[matches.length - 1];
+            const h = parseInt(last[1], 10);
+            const m = parseInt(last[2], 10);
+            const s = parseFloat(last[3]);
+            seconds = Math.max(1, Math.round(h * 3600 + m * 60 + s));
+        }
+
+        return {
+            buffer: await fs.readFile(outPath),
+            seconds
+        };
     } finally {
         await Promise.allSettled([fs.unlink(inPath), fs.unlink(outPath)]);
     }
+}
+
+export async function mediaToOpusAudio(inputBuffer, inputExt = 'mp4', maxDurationSec = 60) {
+    const { buffer } = await mediaToOpusAudioWithMeta(inputBuffer, inputExt, maxDurationSec);
+    return buffer;
 }
 
 /**

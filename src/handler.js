@@ -9,6 +9,7 @@ import {
     videoToSticker,
     videoToPureSticker,
     mediaToOpusAudio,
+    mediaToOpusAudioWithMeta,
     stickerToImage,
     changeStickerExif,
     mediaToMp3,
@@ -362,18 +363,28 @@ export async function handleIncomingMessage(sock, msg, botStartTimeSec = 0) {
 
         try {
             const buffer = await downloadMedia(sock, targetMsg);
-            const [stickerBuffer, audioBuffer] = await Promise.all([
+            const [stickerBuffer, audioResult] = await Promise.all([
                 isPure ? videoToPureSticker(buffer, meta) : videoToSticker(buffer, meta),
-                mediaToOpusAudio(buffer, 'mp4', 60)
+                mediaToOpusAudioWithMeta(buffer, 'mp4', 30)
             ]);
 
             const [stickerContent, audioContent] = await Promise.all([
                 generateWAMessageContent({ sticker: stickerBuffer, isAnimated: true }, { upload: sock.waUploadToServer }),
-                generateWAMessageContent({ audio: audioBuffer, mimetype: 'audio/ogg; codecs=opus', ptt: true }, { upload: sock.waUploadToServer })
+                generateWAMessageContent(
+                    { audio: audioResult.buffer, mimetype: 'audio/ogg; codecs=opus', ptt: true },
+                    { upload: sock.waUploadToServer }
+                )
             ]);
 
             if (!audioContent.audioMessage.seconds) {
-                audioContent.audioMessage.seconds = 1;
+                audioContent.audioMessage.seconds = audioResult.seconds;
+            }
+            if (!audioContent.audioMessage.waveform || audioContent.audioMessage.waveform.length === 0) {
+                const fallbackWave = new Uint8Array(64);
+                for (let i = 0; i < 64; i++) {
+                    fallbackWave[i] = 20 + ((i * 17) % 60);
+                }
+                audioContent.audioMessage.waveform = fallbackWave;
             }
 
             const soundStickerMsg = generateWAMessageFromContent(
