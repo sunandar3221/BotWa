@@ -159,9 +159,9 @@ export async function videoToPureSticker(inputBuffer, options = {}) {
 }
 
 /**
- * Mengekstrak/mengonversi audio dari video atau file audio ke format OGG Opus (Voice Note WA).
+ * Mengekstrak/mengonversi audio dari video atau file audio ke format OGG Opus (WA Audio/VN).
  */
-export async function mediaToOpusAudio(inputBuffer, inputExt = 'mp4', maxDurationSec = 30) {
+export async function mediaToOpusAudio(inputBuffer, inputExt = 'mp4', maxDurationSec = 60) {
     const inPath = tempFile(inputExt);
     const outPath = tempFile('ogg');
 
@@ -173,10 +173,14 @@ export async function mediaToOpusAudio(inputBuffer, inputExt = 'mp4', maxDuratio
             '-i', inPath,
             '-t', String(maxDurationSec),
             '-vn',
+            '-sn',
+            '-dn',
             '-c:a', 'libopus',
             '-b:a', '64k',
             '-ac', '1',
             '-ar', '48000',
+            '-application', 'audio',
+            '-frame_duration', '20',
             outPath
         ]);
 
@@ -259,16 +263,20 @@ export async function applyImageFilter(inputBuffer, vfFilter, inputExt = 'png') 
 }
 
 /**
- * Mengonversi stiker WebP animasi atau video ke MP4 (cocok untuk .togif / .tovid).
- * Jika input adalah WebP animasi, frame diekstrak dulu via node-webpmux karena
- * FFmpeg tidak mendukung chunk ANIM/ANMF secara langsung.
+ * Mengonversi stiker WebP animasi/statis atau video ke MP4 (cocok untuk .togif / .tovid).
+ * Jika audioBuffer diberikan (misalnya dari Stiker Audio), audio digabungkan ke MP4.
  */
-export async function mediaToMp4(inputBuffer, inputExt = 'webp') {
+export async function mediaToMp4(inputBuffer, inputExt = 'webp', audioBuffer = null) {
     const inPath = tempFile(inputExt);
     const outPath = tempFile('mp4');
+    const audioPath = audioBuffer ? tempFile('ogg') : null;
     const frameDir = path.join(os.tmpdir(), `botwa_demux_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`);
 
     try {
+        if (audioPath && audioBuffer) {
+            await fs.writeFile(audioPath, audioBuffer);
+        }
+
         if (inputExt === 'webp') {
             const img = new webpmux.Image();
             await img.load(inputBuffer);
@@ -279,18 +287,27 @@ export async function mediaToMp4(inputBuffer, inputExt = 'webp') {
                 const avgDelay = img.frames[0]?.delay || 100;
                 const fps = Math.max(2, Math.min(30, Math.round(1000 / avgDelay)));
 
-                await execFileAsync(FFMPEG_BIN, [
-                    '-y',
+                const args = ['-y'];
+                if (audioPath) args.push('-stream_loop', '-1');
+                args.push(
                     '-framerate', String(fps),
                     '-start_number', '0',
-                    '-i', path.join(frameDir, 'frame_%d.webp'),
+                    '-i', path.join(frameDir, 'frame_%d.webp')
+                );
+                if (audioPath) args.push('-i', audioPath);
+                args.push(
                     '-movflags', 'faststart',
                     '-pix_fmt', 'yuv420p',
                     '-vf', 'scale=trunc(iw/2)*2:trunc(ih/2)*2',
                     '-c:v', 'libx264',
-                    '-preset', 'veryfast',
-                    outPath
-                ]);
+                    '-preset', 'veryfast'
+                );
+                if (audioPath) {
+                    args.push('-c:a', 'aac', '-b:a', '128k', '-shortest');
+                }
+                args.push(outPath);
+
+                await execFileAsync(FFMPEG_BIN, args);
                 return await fs.readFile(outPath);
             }
         }
@@ -298,25 +315,36 @@ export async function mediaToMp4(inputBuffer, inputExt = 'webp') {
         await fs.writeFile(inPath, inputBuffer);
         const args = ['-y'];
         if (inputExt === 'webp') {
-            args.push('-loop', '1', '-t', '2');
+            if (audioPath) {
+                args.push('-loop', '1', '-i', inPath, '-i', audioPath);
+            } else {
+                args.push('-loop', '1', '-t', '2', '-i', inPath);
+            }
+        } else {
+            args.push('-i', inPath);
+            if (audioPath) args.push('-i', audioPath);
         }
         args.push(
-            '-i', inPath,
             '-movflags', 'faststart',
             '-pix_fmt', 'yuv420p',
             '-vf', 'scale=trunc(iw/2)*2:trunc(ih/2)*2',
             '-c:v', 'libx264',
-            '-preset', 'veryfast',
-            outPath
+            '-preset', 'veryfast'
         );
+        if (audioPath) {
+            args.push('-c:a', 'aac', '-b:a', '128k', '-shortest');
+        }
+        args.push(outPath);
         await execFileAsync(FFMPEG_BIN, args);
         return await fs.readFile(outPath);
     } finally {
-        await Promise.allSettled([
+        const cleanups = [
             fs.unlink(inPath),
             fs.unlink(outPath),
             fs.rm(frameDir, { recursive: true, force: true })
-        ]);
+        ];
+        if (audioPath) cleanups.push(fs.unlink(audioPath));
+        await Promise.allSettled(cleanups);
     }
 }
 

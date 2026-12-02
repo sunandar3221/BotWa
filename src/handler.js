@@ -369,8 +369,12 @@ export async function handleIncomingMessage(sock, msg, botStartTimeSec = 0) {
 
             const [stickerContent, audioContent] = await Promise.all([
                 generateWAMessageContent({ sticker: stickerBuffer, isAnimated: true }, { upload: sock.waUploadToServer }),
-                generateWAMessageContent({ audio: audioBuffer, mimetype: 'audio/ogg; codecs=opus', ptt: false }, { upload: sock.waUploadToServer })
+                generateWAMessageContent({ audio: audioBuffer, mimetype: 'audio/ogg; codecs=opus', ptt: true }, { upload: sock.waUploadToServer })
             ]);
+
+            if (!audioContent.audioMessage.seconds) {
+                audioContent.audioMessage.seconds = 1;
+            }
 
             const soundStickerMsg = generateWAMessageFromContent(
                 jid,
@@ -426,7 +430,21 @@ export async function handleIncomingMessage(sock, msg, botStartTimeSec = 0) {
         await sock.sendMessage(jid, { react: { text: '⏳', key: msg.key } });
         try {
             const buffer = await downloadMedia(sock, targetMsg);
-            const mp4Buffer = await mediaToMp4(buffer, mediaType === 'sticker' ? 'webp' : 'mp4');
+            let audioBuffer = null;
+
+            const embeddedAudio = targetMsg.message?.stickerMessage?.audioMessage;
+            if (mediaType === 'sticker' && embeddedAudio && cmd !== 'togif') {
+                try {
+                    audioBuffer = await downloadMedia(sock, {
+                        key: targetMsg.key,
+                        message: { audioMessage: embeddedAudio }
+                    });
+                } catch (e) {
+                    console.warn('Gagal mengunduh audio dari stiker audio:', e?.message || e);
+                }
+            }
+
+            const mp4Buffer = await mediaToMp4(buffer, mediaType === 'sticker' ? 'webp' : 'mp4', audioBuffer);
             await sock.sendMessage(
                 jid,
                 { video: mp4Buffer, gifPlayback: cmd === 'togif' },
