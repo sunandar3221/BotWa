@@ -14,6 +14,7 @@ import qrcode from 'qrcode-terminal';
 import readline from 'readline';
 import { applyAudioStickerPatch } from './audio-sticker-patch.js';
 import { handleIncomingMessage } from './handler.js';
+import { googleTtsVoiceNote } from './tts.js';
 
 applyAudioStickerPatch();
 
@@ -145,6 +146,41 @@ async function startBot() {
         if (type !== 'notify') return;
         for (const msg of messages) {
             await handleIncomingMessage(sock, msg, botStartTimeSec);
+        }
+    });
+
+    // Tolak panggilan masuk (telepon / video call) dan balas dengan suara Google TTS
+    const handledCalls = new Set();
+    sock.ev.on('call', async (calls) => {
+        for (const call of calls) {
+            if (call.status !== 'offer' || call.offline) continue;
+            if (handledCalls.has(call.id)) continue;
+            handledCalls.add(call.id);
+            setTimeout(() => handledCalls.delete(call.id), 60000);
+
+            const callerJid = call.from || call.chatId;
+            if (!callerJid) continue;
+
+            try {
+                await sock.rejectCall(call.id, callerJid);
+            } catch {}
+
+            const callType = call.isVideo ? 'video call' : 'telepon';
+            const ttsText = `Halo, ini adalah nomor bot WhatsApp. Mohon maaf, bot tidak bisa menerima panggilan ${callType}. Silakan kirim pesan teks atau ketik titik menu.`;
+
+            try {
+                const vnBuffer = await googleTtsVoiceNote(ttsText, 'id');
+                await sock.sendMessage(callerJid, {
+                    audio: vnBuffer,
+                    mimetype: 'audio/ogg; codecs=opus',
+                    ptt: true
+                });
+            } catch (err) {
+                console.error('Gagal kirim TTS anti-call:', err?.message || err);
+                await sock.sendMessage(callerJid, {
+                    text: `📵 Halo, ini adalah nomor *Bot WhatsApp*. Bot tidak bisa menerima panggilan ${callType}. Silakan kirim pesan teks atau ketik \`.menu\`.`
+                });
+            }
         }
     });
 }

@@ -20,6 +20,7 @@ import {
 } from './sticker.js';
 import { createBratSticker, createAnimatedBratSticker } from './brat.js';
 import { askAi, setupAiProvider, clearAiHistory } from './ai.js';
+import { googleTtsVoiceNote } from './tts.js';
 import {
     getRandomQuote,
     getRandomPantun,
@@ -77,6 +78,7 @@ const HELP_TEXT = `*🤖 Menu BotStiker WA*
 4️⃣ *Efek Audio & Suara*
 • \`.tovn\` — Video/audio ➔ Voice Note
 • \`.tomp3\` — Video/audio ➔ file MP3
+• \`.tts <teks>\` — Ubah teks jadi Voice Note suara Google
 • \`.bass\` / \`.nightcore\` / \`.robot\` / \`.tupai\` — Efek suara
 
 5️⃣ *Fun & Utilitas*
@@ -307,6 +309,26 @@ export async function handleIncomingMessage(sock, msg, botStartTimeSec = 0) {
     if (cmd === 'b64dec') return void (await sock.sendMessage(jid, { text: base64Decode(argsText || quotedText) }, { quoted: msg }));
     if (cmd === 'pass') return void (await sock.sendMessage(jid, { text: generatePassword(argsText) }, { quoted: msg }));
     if (cmd === 'jam' || cmd === 'waktu') return void (await sock.sendMessage(jid, { text: getCurrentTimeText() }, { quoted: msg }));
+
+    // Google TTS (.tts <teks>)
+    if (cmd === 'tts') {
+        const ttsInput = (argsText || quotedText).trim();
+        if (!ttsInput) {
+            await sock.sendMessage(jid, { text: '❌ Masukkan teks! Contoh: `.tts halo ini suara mbah google`' }, { quoted: msg });
+            return;
+        }
+        await sock.sendMessage(jid, { react: { text: '⏳', key: msg.key } });
+        try {
+            const vnBuffer = await googleTtsVoiceNote(ttsInput, 'id');
+            await sock.sendMessage(jid, { audio: vnBuffer, mimetype: 'audio/ogg; codecs=opus', ptt: true }, { quoted: msg });
+            await sock.sendMessage(jid, { react: { text: '✅', key: msg.key } });
+        } catch (err) {
+            console.error('Gagal TTS:', err?.message || err);
+            await sock.sendMessage(jid, { react: { text: '❌', key: msg.key } });
+            await sock.sendMessage(jid, { text: '⚠️ Gagal membuat suara Google TTS.' }, { quoted: msg });
+        }
+        return;
+    }
 
     // Brat Generator
     if (cmd === 'brat' || cmd === 'bratwhite' || cmd === 'bratanim' || cmd === 'bratvid') {

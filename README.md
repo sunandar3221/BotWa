@@ -78,6 +78,7 @@ Bot WhatsApp berbasis `@whiskeysockets/baileys` dan `ffmpeg` dengan dukungan log
 ### Efek Audio
 - `.tovn` — Video/audio ➔ Voice Note (OGG Opus)
 - `.tomp3` — Video/audio ➔ file MP3
+- `.tts <teks>` — Ubah teks jadi Voice Note suara Google (otomatis membalas penelepon/video call bot)
 - `.bass` — Efek Bass Boost
 - `.nightcore` — Efek Nightcore
 - `.robot` — Efek suara robot
