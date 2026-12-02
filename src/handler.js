@@ -19,7 +19,7 @@ import {
     transformAudio
 } from './sticker.js';
 import { createBratSticker, createAnimatedBratSticker } from './brat.js';
-import { askAi, setupAiProvider } from './ai.js';
+import { askAi, setupAiProvider, clearAiHistory } from './ai.js';
 import {
     getRandomQuote,
     getRandomPantun,
@@ -48,7 +48,8 @@ const HELP_TEXT = `*🤖 Menu BotStiker WA*
 1️⃣ *AI Assistant (Multi-Provider)*
 • \`.aisetup\` — Setup & pilih provider AI (Gemini, OpenAI, Groq, OpenRouter, DeepSeek, Cloudflare)
 • \`.aisetup model <model>\` — Ganti model tanpa ulang token/provider
-• \`.ai <pertanyaan>\` — Tanya AI (bisa reply pesan sebagai konteks)
+• \`.ai <pertanyaan>\` — Tanya AI (ingat riwayat chat)
+• \`.aiclear\` — Hapus ingatan/riwayat chat AI
 
 2️⃣ *Stiker & Brat*
 • \`.s\` / \`.stiker\` — Gambar/video (maks 30d, prioritaskan durasi) ➔ stiker
@@ -183,6 +184,21 @@ function parseStickerMeta(argsText) {
     };
 }
 
+function splitLongText(text, maxLen = 3800) {
+    if (text.length <= maxLen) return [text];
+    const chunks = [];
+    let remaining = text;
+    while (remaining.length > maxLen) {
+        let cut = remaining.lastIndexOf('\n', maxLen);
+        if (cut < maxLen * 0.5) cut = remaining.lastIndexOf(' ', maxLen);
+        if (cut < maxLen * 0.5) cut = maxLen;
+        chunks.push(remaining.slice(0, cut).trim());
+        remaining = remaining.slice(cut).trim();
+    }
+    if (remaining) chunks.push(remaining);
+    return chunks;
+}
+
 function formatUptime(ms) {
     const sec = Math.floor(ms / 1000);
     const h = Math.floor(sec / 3600);
@@ -236,10 +252,16 @@ export async function handleIncomingMessage(sock, msg, botStartTimeSec = 0) {
         return;
     }
 
-    // AI Setup & Chat (.aisetup, .ai)
+    // AI Setup & Chat (.aisetup, .ai, .aiclear)
     if (cmd === 'aisetup') {
         const reply = await setupAiProvider(argsText);
         await sock.sendMessage(jid, { text: reply }, { quoted: msg });
+        return;
+    }
+
+    if (cmd === 'aiclear' || cmd === 'aireset') {
+        clearAiHistory(jid);
+        await sock.sendMessage(jid, { text: '🧹 Ingatan/riwayat chat AI untuk chat ini sudah dihapus.' }, { quoted: msg });
         return;
     }
 
@@ -253,8 +275,11 @@ export async function handleIncomingMessage(sock, msg, botStartTimeSec = 0) {
         }
         await sock.sendMessage(jid, { react: { text: '⏳', key: msg.key } });
         try {
-            const answer = await askAi(prompt);
-            await sock.sendMessage(jid, { text: answer }, { quoted: msg });
+            const answer = await askAi(prompt, jid);
+            const parts = splitLongText(answer);
+            for (let i = 0; i < parts.length; i++) {
+                await sock.sendMessage(jid, { text: parts[i] }, i === 0 ? { quoted: msg } : undefined);
+            }
             await sock.sendMessage(jid, { react: { text: '✅', key: msg.key } });
         } catch (err) {
             console.error('Gagal AI:', err?.message || err);

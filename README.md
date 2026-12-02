@@ -49,7 +49,8 @@ Bot WhatsApp berbasis `@whiskeysockets/baileys` dan `ffmpeg` dengan dukungan log
 - `.aisetup cloudflare <account_id> <api_token> [model]` — Setup Cloudflare Workers AI (atau pakai URL worker: `.aisetup cloudflare https://...workers.dev [api_key] [model]`)
 - `.aisetup model <nama_model>` — Ganti model AI aktif tanpa perlu memasukkan ulang token & provider
 - `.aisetup provider <nama>` — Ganti provider AI yang aktif
-- `.ai <pertanyaan>` — Tanya AI (bisa reply pesan sebagai konteks)
+- `.ai <pertanyaan>` — Tanya AI (otomatis mengingat riwayat percakapan per chat, bisa reply pesan sebagai konteks)
+- `.aiclear` / `.aireset` — Hapus ingatan/riwayat chat AI
 
 ### Stiker & Brat
 - `.s` / `.stiker` — Gambar atau video (maks 30 detik, prioritaskan durasi) jadi stiker (`NamaPack|Author` opsional)

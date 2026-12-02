@@ -2,6 +2,12 @@ import fs from 'fs/promises';
 import path from 'path';
 
 const CONFIG_PATH = path.resolve('./ai_config.json');
+const MAX_HISTORY_MESSAGES = 20;
+const chatHistories = new Map(); // Map<jid, Array<{ role: 'user'|'assistant', content: string }>>
+
+export function clearAiHistory(jid) {
+    chatHistories.delete(jid);
+}
 
 export const AI_PROVIDERS = {
     gemini: {
@@ -168,7 +174,7 @@ export async function setupAiProvider(argsText) {
     return `✅ *${AI_PROVIDERS[provider].name}* berhasil disimpan & diaktifkan!\n• Model: \`${model}\`\n• Sekarang kamu bisa pakai \`.ai <pertanyaan>\``;
 }
 
-export async function askAi(prompt) {
+export async function askAi(prompt, chatId = 'default') {
     const config = await loadAiConfig();
     const providerKey = config.activeProvider;
     const providerCfg = config.providers?.[providerKey];
@@ -180,23 +186,30 @@ export async function askAi(prompt) {
     const spec = AI_PROVIDERS[providerKey];
     const model = providerCfg.model || spec.defaultModel;
 
+    const history = chatHistories.get(chatId) || [];
+    const messages = [...history, { role: 'user', content: prompt }];
+
+    let reply = '';
+
     if (providerKey === 'gemini') {
+        const contents = messages.map((m) => ({
+            role: m.role === 'assistant' ? 'model' : 'user',
+            parts: [{ text: m.content }]
+        }));
         const res = await fetch(spec.url(model, providerCfg.apiKey), {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-                contents: [{ parts: [{ text: prompt }] }]
+                contents,
+                generationConfig: { maxOutputTokens: 4096 }
             })
         });
         const data = await res.json();
         if (!res.ok) {
             throw new Error(data?.error?.message || `HTTP ${res.status}`);
         }
-        const reply = data?.candidates?.[0]?.content?.parts?.map((p) => p.text).join('')?.trim();
-        return reply || '⚠️ AI tidak mengembalikan jawaban.';
-    }
-
-    if (providerKey === 'cloudflare') {
+        reply = data?.candidates?.[0]?.content?.parts?.map((p) => p.text).join('')?.trim() || '';
+    } else if (providerKey === 'cloudflare') {
         const endpoint = providerCfg.workerUrl || spec.url(model, providerCfg.accountId);
         const headers = { 'Content-Type': 'application/json' };
         if (providerCfg.apiKey) {
@@ -207,7 +220,8 @@ export async function askAi(prompt) {
             headers,
             body: JSON.stringify({
                 model,
-                messages: [{ role: 'user', content: prompt }]
+                messages,
+                max_tokens: 2048
             })
         });
         const data = await res.json();
@@ -215,30 +229,41 @@ export async function askAi(prompt) {
             const errMsg = data?.errors?.[0]?.message || data?.error?.message || `HTTP ${res.status}`;
             throw new Error(errMsg);
         }
-        const reply =
+        reply = String(
             data?.result?.response ||
-            data?.result?.choices?.[0]?.message?.content ||
-            data?.choices?.[0]?.message?.content ||
-            data?.response;
-        return String(reply || '').trim() || '⚠️ AI tidak mengembalikan jawaban.';
+                data?.result?.choices?.[0]?.message?.content ||
+                data?.choices?.[0]?.message?.content ||
+                data?.response ||
+                ''
+        ).trim();
+    } else {
+        // OpenAI-compatible providers: openai, groq, openrouter, deepseek
+        const res = await fetch(spec.url, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${providerCfg.apiKey}`
+            },
+            body: JSON.stringify({
+                model,
+                messages,
+                max_tokens: 4096
+            })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+            throw new Error(data?.error?.message || `HTTP ${res.status}`);
+        }
+        reply = data?.choices?.[0]?.message?.content?.trim() || '';
     }
 
-    // OpenAI-compatible providers: openai, groq, openrouter, deepseek
-    const res = await fetch(spec.url, {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${providerCfg.apiKey}`
-        },
-        body: JSON.stringify({
-            model,
-            messages: [{ role: 'user', content: prompt }]
-        })
-    });
-    const data = await res.json();
-    if (!res.ok) {
-        throw new Error(data?.error?.message || `HTTP ${res.status}`);
+    if (!reply) {
+        return '⚠️ AI tidak mengembalikan jawaban.';
     }
-    const reply = data?.choices?.[0]?.message?.content?.trim();
-    return reply || '⚠️ AI tidak mengembalikan jawaban.';
+
+    // Simpan riwayat percakapan per chat agar AI ingat konteks sebelumnya
+    const updated = [...messages, { role: 'assistant', content: reply }];
+    chatHistories.set(chatId, updated.slice(-MAX_HISTORY_MESSAGES));
+
+    return reply;
 }
