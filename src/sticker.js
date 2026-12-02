@@ -111,7 +111,6 @@ export async function videoToSticker(inputBuffer, options = {}) {
                 '-loop', '0',
                 '-preset', 'default',
                 '-an',
-                '-vsync', '0',
                 outPath
             ]);
 

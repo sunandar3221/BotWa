@@ -271,7 +271,6 @@ export async function createAnimatedBratSticker(text, options = {}) {
             '-compression_level', '4',
             '-q:v', '65',
             '-loop', '0',
-            '-vsync', '0',
             outPath
         ]);
 
