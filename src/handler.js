@@ -38,7 +38,23 @@ import {
     base64Encode,
     base64Decode,
     generatePassword,
-    getCurrentTimeText
+    getCurrentTimeText,
+    generateUuid,
+    hashText,
+    textToHex,
+    hexToText,
+    textToBinary,
+    binaryToText,
+    textToMorse,
+    countTextStats,
+    toSlug,
+    formatJsonText,
+    playSuit,
+    randomNumber,
+    getRandomTruth,
+    getRandomDare,
+    getRandomGombal,
+    getRandomRiddle
 } from './fun.js';
 
 const silentLogger = pino({ level: 'silent' });
@@ -70,6 +86,7 @@ const HELP_TEXT = `*🤖 Menu BotStiker WA*
 • \`.flip\` / \`.flop\` — Balik gambar/stiker horizontal/vertikal
 • \`.rotate <90|180|270>\` — Putar gambar/video/stiker
 • \`.grayscale\` / \`.bw\` — Efek hitam-putih
+• \`.sepia\` / \`.mirror\` / \`.pixel\` — Efek vintage, cermin, & pixel
 • \`.invert\` — Efek warna negatif
 • \`.blur\` — Efek blur
 • \`.speed <0.5-2.0>\` — Ubah kecepatan video/audio
@@ -86,6 +103,10 @@ const HELP_TEXT = `*🤖 Menu BotStiker WA*
 • \`.khodam <nama>\` / \`.cekjodoh <a>|<b>\` — Hiburan
 • \`.dadu\` / \`.koin\` / \`.pilih <a>|<b>\` / \`.rate\` / \`.apakah\`
 • \`.alay <teks>\` / \`.balik <teks>\` / \`.b64enc\` / \`.b64dec\`
+• \`.upper\` / \`.lower\` / \`.count\` / \`.slug\` / \`.morse\`
+• \`.hex\` / \`.unhex\` / \`.bin\` / \`.unbin\` / \`.hash\` / \`.uuid\` / \`.json\`
+• \`.suit\` / \`.random\` / \`.truth\` / \`.dare\` / \`.gombal\` / \`.tebaktebakan\`
+• \`.tagall [pesan]\` — Mention semua anggota grup
 • \`.pass [panjang]\` / \`.calc <ekspresi>\` / \`.jam\`
 • \`.ping\` / \`.info\` — Cek status & info bot
 
@@ -97,7 +118,10 @@ const IMAGE_FILTERS = {
     grayscale: 'format=gray',
     bw: 'format=gray',
     invert: 'negate',
-    blur: 'boxblur=5:1'
+    blur: 'boxblur=5:1',
+    sepia: 'colorchannelmixer=.393:.769:.189:0:.349:.686:.168:0:.272:.534:.131',
+    mirror: 'crop=iw/2:ih:0:0,split[l][t];[t]hflip[r];[l][r]hstack',
+    pixel: 'scale=max(8\\,iw/14):max(8\\,ih/14):flags=neighbor,scale=iw*14:ih*14:flags=neighbor'
 };
 
 const AUDIO_EFFECTS = {
@@ -309,6 +333,43 @@ export async function handleIncomingMessage(sock, msg, botStartTimeSec = 0) {
     if (cmd === 'b64dec') return void (await sock.sendMessage(jid, { text: base64Decode(argsText || quotedText) }, { quoted: msg }));
     if (cmd === 'pass') return void (await sock.sendMessage(jid, { text: generatePassword(argsText) }, { quoted: msg }));
     if (cmd === 'jam' || cmd === 'waktu') return void (await sock.sendMessage(jid, { text: getCurrentTimeText() }, { quoted: msg }));
+    if (cmd === 'uuid') return void (await sock.sendMessage(jid, { text: generateUuid() }, { quoted: msg }));
+    if (cmd === 'hash') return void (await sock.sendMessage(jid, { text: hashText(argsText || quotedText) }, { quoted: msg }));
+    if (cmd === 'hex') return void (await sock.sendMessage(jid, { text: textToHex(argsText || quotedText) }, { quoted: msg }));
+    if (cmd === 'unhex') return void (await sock.sendMessage(jid, { text: hexToText(argsText || quotedText) }, { quoted: msg }));
+    if (cmd === 'bin') return void (await sock.sendMessage(jid, { text: textToBinary(argsText || quotedText) }, { quoted: msg }));
+    if (cmd === 'unbin') return void (await sock.sendMessage(jid, { text: binaryToText(argsText || quotedText) }, { quoted: msg }));
+    if (cmd === 'morse') return void (await sock.sendMessage(jid, { text: textToMorse(argsText || quotedText) }, { quoted: msg }));
+    if (cmd === 'upper') return void (await sock.sendMessage(jid, { text: (argsText || quotedText || '').toUpperCase() || '❌ Masukkan teks!' }, { quoted: msg }));
+    if (cmd === 'lower') return void (await sock.sendMessage(jid, { text: (argsText || quotedText || '').toLowerCase() || '❌ Masukkan teks!' }, { quoted: msg }));
+    if (cmd === 'count') return void (await sock.sendMessage(jid, { text: countTextStats(argsText || quotedText) }, { quoted: msg }));
+    if (cmd === 'slug') return void (await sock.sendMessage(jid, { text: toSlug(argsText || quotedText) }, { quoted: msg }));
+    if (cmd === 'json') return void (await sock.sendMessage(jid, { text: formatJsonText(argsText || quotedText) }, { quoted: msg }));
+    if (cmd === 'suit') return void (await sock.sendMessage(jid, { text: playSuit(argsText) }, { quoted: msg }));
+    if (cmd === 'random') return void (await sock.sendMessage(jid, { text: randomNumber(argsText) }, { quoted: msg }));
+    if (cmd === 'truth') return void (await sock.sendMessage(jid, { text: getRandomTruth() }, { quoted: msg }));
+    if (cmd === 'dare') return void (await sock.sendMessage(jid, { text: getRandomDare() }, { quoted: msg }));
+    if (cmd === 'gombal') return void (await sock.sendMessage(jid, { text: getRandomGombal() }, { quoted: msg }));
+    if (cmd === 'tebaktebakan') return void (await sock.sendMessage(jid, { text: getRandomRiddle() }, { quoted: msg }));
+
+    // Tag all member grup (.tagall [pesan])
+    if (cmd === 'tagall') {
+        if (!jid.endsWith('@g.us')) {
+            await sock.sendMessage(jid, { text: '❌ Command `.tagall` hanya bisa dipakai di dalam grup.' }, { quoted: msg });
+            return;
+        }
+        try {
+            const meta = await sock.groupMetadata(jid);
+            const mentions = meta.participants.map((p) => p.id);
+            const header = argsText.trim() || '📢 Perhatian semuanya!';
+            const body = mentions.map((id) => `@${id.split('@')[0]}`).join(' ');
+            await sock.sendMessage(jid, { text: `${header}\n\n${body}`, mentions }, { quoted: msg });
+        } catch (err) {
+            console.error('Gagal tagall:', err?.message || err);
+            await sock.sendMessage(jid, { text: '⚠️ Gagal mengambil daftar anggota grup.' }, { quoted: msg });
+        }
+        return;
+    }
 
     // Google TTS (.tts <teks>)
     if (cmd === 'tts') {

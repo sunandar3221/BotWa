@@ -70,6 +70,7 @@ Bot WhatsApp berbasis `@whiskeysockets/baileys` dan `ffmpeg` dengan dukungan log
 - `.flop` — Balik gambar/stiker secara vertikal
 - `.rotate <90|180|270>` — Putar gambar/video/stiker
 - `.grayscale` / `.bw` — Efek hitam-putih
+- `.sepia` / `.mirror` / `.pixel` — Efek vintage sepia, cermin simetris, & pixelate
 - `.invert` — Efek warna negatif
 - `.blur` — Efek blur
 - `.speed <0.5-2.0>` — Ubah kecepatan video/audio
@@ -101,6 +102,20 @@ Bot WhatsApp berbasis `@whiskeysockets/baileys` dan `ffmpeg` dengan dukungan log
 - `.b64enc <teks>` / `.b64dec <teks>` — Encode/Decode Base64
 - `.pass [panjang]` — Generator password acak
 - `.jam` / `.waktu` — Tampilkan waktu WIB, WITA, WIT
+- `.uuid` — Generate UUID v4 acak
+- `.hash <teks>` — Hitung hash MD5 & SHA-256
+- `.hex <teks>` / `.unhex <hex>` — Konversi teks ↔ Hexadecimal
+- `.bin <teks>` / `.unbin <biner>` — Konversi teks ↔ Biner
+- `.morse <teks>` — Ubah teks ke kode Morse
+- `.upper <teks>` / `.lower <teks>` — Ubah huruf KAPITAL / kecil
+- `.count <teks>` — Hitung jumlah karakter, kata, & baris
+- `.slug <teks>` — Ubah teks ke format URL slug
+- `.json <json>` — Rapikan/validasi format JSON
+- `.suit <batu|gunting|kertas>` — Main suit lawan bot
+- `.random [min] [max]` — Angka acak
+- `.truth` / `.dare` — Pertanyaan Truth & tantangan Dare acak
+- `.gombal` / `.tebaktebakan` — Gombalan & tebak-tebakan acak
+- `.tagall [pesan]` — Mention semua anggota grup
 - `.ping` — Cek respon & uptime bot
 - `.info` — Info bot & lisensi
 - `.menu` / `.help` — Tampilkan menu
