@@ -1,65 +1,12 @@
-import {
-    downloadMediaMessage,
-    generateWAMessageContent,
-    generateWAMessageFromContent
-} from '@whiskeysockets/baileys';
+import { downloadMediaMessage, generateWAMessageContent, generateWAMessageFromContent } from '@whiskeysockets/baileys';
 import pino from 'pino';
-import {
-    imageToSticker,
-    videoToSticker,
-    videoToPureSticker,
-    mediaToOpusAudio,
-    mediaToOpusAudioWithMeta,
-    stickerToImage,
-    changeStickerExif,
-    mediaToMp3,
-    applyImageFilter,
-    mediaToMp4,
-    transformVideo,
-    transformAudio
-} from './sticker.js';
+import { imageToSticker, videoToSticker, videoToPureSticker, mediaToOpusAudio, mediaToOpusAudioWithMeta, stickerToImage, changeStickerExif, mediaToMp3, applyImageFilter, mediaToMp4, transformVideo, transformAudio } from './sticker.js';
 import { createBratSticker, createAnimatedBratSticker } from './brat.js';
 import { askAi, setupAiProvider, clearAiHistory } from './ai.js';
 import { googleTtsVoiceNote } from './tts.js';
-import {
-    getRandomQuote,
-    getRandomPantun,
-    getRandomFact,
-    checkKhodam,
-    checkJodoh,
-    safeCalculate,
-    rollDice,
-    flipCoin,
-    pickRandomOption,
-    rateSomething,
-    askMagicShell,
-    toAlayText,
-    reverseText,
-    base64Encode,
-    base64Decode,
-    generatePassword,
-    getCurrentTimeText,
-    generateUuid,
-    hashText,
-    textToHex,
-    hexToText,
-    textToBinary,
-    binaryToText,
-    textToMorse,
-    countTextStats,
-    toSlug,
-    formatJsonText,
-    playSuit,
-    randomNumber,
-    getRandomTruth,
-    getRandomDare,
-    getRandomGombal,
-    getRandomRiddle
-} from './fun.js';
-
+import { getRandomQuote, getRandomPantun, getRandomFact, checkKhodam, checkJodoh, safeCalculate, rollDice, flipCoin, pickRandomOption, rateSomething, askMagicShell, toAlayText, reverseText, base64Encode, base64Decode, generatePassword, getCurrentTimeText, generateUuid, hashText, textToHex, hexToText, textToBinary, binaryToText, textToMorse, countTextStats, toSlug, formatJsonText, playSuit, randomNumber, getRandomTruth, getRandomDare, getRandomGombal, getRandomRiddle } from './fun.js';
 const silentLogger = pino({ level: 'silent' });
 const startTime = Date.now();
-
 const HELP_TEXT = `*🤖 Menu BotStiker WA*
 
 1️⃣ *AI Assistant (Multi-Provider)*
@@ -111,7 +58,6 @@ const HELP_TEXT = `*🤖 Menu BotStiker WA*
 • \`.ping\` / \`.info\` — Cek status & info bot
 
 _BotWa by Sunandar (GNU AGPL-3.0)_`;
-
 const IMAGE_FILTERS = {
     flip: 'hflip',
     flop: 'vflip',
@@ -123,7 +69,6 @@ const IMAGE_FILTERS = {
     mirror: 'crop=iw/2:ih:0:0,split[l][t];[t]hflip[r];[l][r]hstack',
     pixel: 'scale=max(8\\,iw/14):max(8\\,ih/14):flags=neighbor,scale=iw*14:ih*14:flags=neighbor'
 };
-
 const AUDIO_EFFECTS = {
     bass: 'bass=g=12:f=110:w=0.6',
     nightcore: 'asetrate=44100*1.25,aresample=44100,atempo=1.05',
@@ -131,56 +76,45 @@ const AUDIO_EFFECTS = {
     tupai: 'asetrate=44100*1.5,aresample=44100',
     chipmunk: 'asetrate=44100*1.5,aresample=44100'
 };
-
 async function downloadMedia(sock, targetMsg) {
-    return await downloadMediaMessage(
-        targetMsg,
-        'buffer',
-        {},
-        {
-            logger: silentLogger,
-            reuploadRequest: sock.updateMediaMessage
-        }
-    );
+    return await downloadMediaMessage(targetMsg, 'buffer', {}, {
+        logger: silentLogger,
+        reuploadRequest: sock.updateMediaMessage
+    });
 }
-
 function extractCommandAndMedia(msg) {
     const m = msg.message;
-    if (!m) return { text: '', quotedText: '', targetMsg: null, mediaType: null };
-
-    const viewOnce =
-        m.viewOnceMessage?.message ||
+    if (!m)
+        return { text: '', quotedText: '', targetMsg: null, mediaType: null };
+    const viewOnce = m.viewOnceMessage?.message ||
         m.viewOnceMessageV2?.message ||
         m.audioStickerMessage?.message;
     const content = viewOnce || m;
-
-    const text =
-        content.conversation ||
+    const text = content.conversation ||
         content.extendedTextMessage?.text ||
         content.imageMessage?.caption ||
         content.videoMessage?.caption ||
         '';
-
-    if (content.imageMessage) return { text, quotedText: '', targetMsg: msg, mediaType: 'image' };
-    if (content.videoMessage) return { text, quotedText: '', targetMsg: msg, mediaType: 'video' };
-    if (content.audioMessage) return { text, quotedText: '', targetMsg: msg, mediaType: 'audio' };
-    if (content.stickerMessage) return { text, quotedText: '', targetMsg: msg, mediaType: 'sticker' };
-
+    if (content.imageMessage)
+        return { text, quotedText: '', targetMsg: msg, mediaType: 'image' };
+    if (content.videoMessage)
+        return { text, quotedText: '', targetMsg: msg, mediaType: 'video' };
+    if (content.audioMessage)
+        return { text, quotedText: '', targetMsg: msg, mediaType: 'audio' };
+    if (content.stickerMessage)
+        return { text, quotedText: '', targetMsg: msg, mediaType: 'sticker' };
     const contextInfo = content.extendedTextMessage?.contextInfo;
     const quoted = contextInfo?.quotedMessage;
     if (quoted) {
-        const quotedContent =
-            quoted.viewOnceMessage?.message ||
+        const quotedContent = quoted.viewOnceMessage?.message ||
             quoted.viewOnceMessageV2?.message ||
             quoted.audioStickerMessage?.message ||
             quoted;
-        const quotedText =
-            quotedContent.conversation ||
+        const quotedText = quotedContent.conversation ||
             quotedContent.extendedTextMessage?.text ||
             quotedContent.imageMessage?.caption ||
             quotedContent.videoMessage?.caption ||
             '';
-
         const syntheticMsg = {
             key: {
                 remoteJid: msg.key.remoteJid,
@@ -189,42 +123,46 @@ function extractCommandAndMedia(msg) {
             },
             message: quotedContent
         };
-
-        if (quotedContent.imageMessage) return { text, quotedText, targetMsg: syntheticMsg, mediaType: 'image' };
-        if (quotedContent.videoMessage) return { text, quotedText, targetMsg: syntheticMsg, mediaType: 'video' };
-        if (quotedContent.audioMessage) return { text, quotedText, targetMsg: syntheticMsg, mediaType: 'audio' };
-        if (quotedContent.stickerMessage) return { text, quotedText, targetMsg: syntheticMsg, mediaType: 'sticker' };
+        if (quotedContent.imageMessage)
+            return { text, quotedText, targetMsg: syntheticMsg, mediaType: 'image' };
+        if (quotedContent.videoMessage)
+            return { text, quotedText, targetMsg: syntheticMsg, mediaType: 'video' };
+        if (quotedContent.audioMessage)
+            return { text, quotedText, targetMsg: syntheticMsg, mediaType: 'audio' };
+        if (quotedContent.stickerMessage)
+            return { text, quotedText, targetMsg: syntheticMsg, mediaType: 'sticker' };
         return { text, quotedText, targetMsg: null, mediaType: null };
     }
-
     return { text, quotedText: '', targetMsg: null, mediaType: null };
 }
-
 function parseStickerMeta(argsText) {
     const trimmed = argsText.trim();
-    if (!trimmed) return { packname: 'BotWa', author: 'Sunandar' };
+    if (!trimmed)
+        return { packname: 'BotWa', author: 'Sunandar' };
     const [pack, author] = trimmed.split('|').map((s) => s.trim());
     return {
         packname: pack || 'BotWa',
         author: author || 'Sunandar'
     };
 }
-
 function splitLongText(text, maxLen = 3800) {
-    if (text.length <= maxLen) return [text];
+    if (text.length <= maxLen)
+        return [text];
     const chunks = [];
     let remaining = text;
     while (remaining.length > maxLen) {
         let cut = remaining.lastIndexOf('\n', maxLen);
-        if (cut < maxLen * 0.5) cut = remaining.lastIndexOf(' ', maxLen);
-        if (cut < maxLen * 0.5) cut = maxLen;
+        if (cut < maxLen * 0.5)
+            cut = remaining.lastIndexOf(' ', maxLen);
+        if (cut < maxLen * 0.5)
+            cut = maxLen;
         chunks.push(remaining.slice(0, cut).trim());
         remaining = remaining.slice(cut).trim();
     }
-    if (remaining) chunks.push(remaining);
+    if (remaining)
+        chunks.push(remaining);
     return chunks;
 }
-
 function formatUptime(ms) {
     const sec = Math.floor(ms / 1000);
     const h = Math.floor(sec / 3600);
@@ -232,65 +170,49 @@ function formatUptime(ms) {
     const s = sec % 60;
     return `${h}j ${m}m ${s}d`;
 }
-
 export async function handleIncomingMessage(sock, msg, botStartTimeSec = 0) {
-    if (!msg.message || msg.key.fromMe) return;
-
+    if (!msg.message || msg.key.fromMe)
+        return;
     const msgTs = Number(msg.messageTimestamp || 0);
     if (botStartTimeSec > 0 && msgTs > 0 && msgTs < botStartTimeSec - 5) {
         return; // Abaikan pesan lama sebelum bot dijalankan
     }
-
     const jid = msg.key.remoteJid;
-    if (!jid || jid === 'status@broadcast') return;
-
+    if (!jid || jid === 'status@broadcast')
+        return;
     const { text, quotedText, targetMsg, mediaType } = extractCommandAndMedia(msg);
     const trimmedText = text.trim();
-    if (!trimmedText.startsWith('.') && !trimmedText.startsWith('!')) return;
-
+    if (!trimmedText.startsWith('.') && !trimmedText.startsWith('!'))
+        return;
     const [rawCmd, ...rest] = trimmedText.slice(1).split(/\s+/);
     const cmd = rawCmd.toLowerCase();
     const argsText = rest.join(' ');
-
     if (cmd === 'menu' || cmd === 'help' || cmd === 'start') {
         await sock.sendMessage(jid, { text: HELP_TEXT }, { quoted: msg });
         return;
     }
-
     if (cmd === 'ping') {
         const latency = Date.now() - ((Number(msg.messageTimestamp) || Math.floor(Date.now() / 1000)) * 1000);
-        await sock.sendMessage(
-            jid,
-            { text: `🏓 *Pong!*\n• Respon: ~${Math.max(1, Math.abs(latency))} ms\n• Uptime: ${formatUptime(Date.now() - startTime)}` },
-            { quoted: msg }
-        );
+        await sock.sendMessage(jid, { text: `🏓 *Pong!*\n• Respon: ~${Math.max(1, Math.abs(latency))} ms\n• Uptime: ${formatUptime(Date.now() - startTime)}` }, { quoted: msg });
         return;
     }
-
     if (cmd === 'info' || cmd === 'owner') {
-        await sock.sendMessage(
-            jid,
-            {
-                text: `*ℹ️ Info BotWa*\n• Author: Sunandar\n• Platform: ${process.platform} (${process.arch})\n• Node.js: ${process.version}\n• Uptime: ${formatUptime(Date.now() - startTime)}\n• Lisensi: GNU AGPL-3.0`
-            },
-            { quoted: msg }
-        );
+        await sock.sendMessage(jid, {
+            text: `*ℹ️ Info BotWa*\n• Author: Sunandar\n• Platform: ${process.platform} (${process.arch})\n• Node.js: ${process.version}\n• Uptime: ${formatUptime(Date.now() - startTime)}\n• Lisensi: GNU AGPL-3.0`
+        }, { quoted: msg });
         return;
     }
-
     // AI Setup & Chat (.aisetup, .ai, .aiclear)
     if (cmd === 'aisetup') {
         const reply = await setupAiProvider(argsText);
         await sock.sendMessage(jid, { text: reply }, { quoted: msg });
         return;
     }
-
     if (cmd === 'aiclear' || cmd === 'aireset') {
         clearAiHistory(jid);
         await sock.sendMessage(jid, { text: '🧹 Ingatan/riwayat chat AI untuk chat ini sudah dihapus.' }, { quoted: msg });
         return;
     }
-
     if (cmd === 'ai') {
         const prompt = quotedText
             ? `${argsText ? argsText + '\n\n' : ''}Konteks:\n${quotedText}`
@@ -307,51 +229,85 @@ export async function handleIncomingMessage(sock, msg, botStartTimeSec = 0) {
                 await sock.sendMessage(jid, { text: parts[i] }, i === 0 ? { quoted: msg } : undefined);
             }
             await sock.sendMessage(jid, { react: { text: '✅', key: msg.key } });
-        } catch (err) {
+        }
+        catch (err) {
             console.error('Gagal AI:', err?.message || err);
             await sock.sendMessage(jid, { react: { text: '❌', key: msg.key } });
             await sock.sendMessage(jid, { text: `⚠️ Error AI: ${err?.message || 'gagal menghubungi provider'}` }, { quoted: msg });
         }
         return;
     }
-
     // Fun & Utilitas teks (total 16+ command)
-    if (cmd === 'quote' || cmd === 'q') return void (await sock.sendMessage(jid, { text: getRandomQuote() }, { quoted: msg }));
-    if (cmd === 'pantun') return void (await sock.sendMessage(jid, { text: getRandomPantun() }, { quoted: msg }));
-    if (cmd === 'fakta') return void (await sock.sendMessage(jid, { text: getRandomFact() }, { quoted: msg }));
-    if (cmd === 'khodam') return void (await sock.sendMessage(jid, { text: checkKhodam(argsText) }, { quoted: msg }));
-    if (cmd === 'cekjodoh') return void (await sock.sendMessage(jid, { text: checkJodoh(argsText) }, { quoted: msg }));
-    if (cmd === 'calc') return void (await sock.sendMessage(jid, { text: safeCalculate(argsText) }, { quoted: msg }));
-    if (cmd === 'dadu') return void (await sock.sendMessage(jid, { text: rollDice() }, { quoted: msg }));
-    if (cmd === 'koin') return void (await sock.sendMessage(jid, { text: flipCoin() }, { quoted: msg }));
-    if (cmd === 'pilih') return void (await sock.sendMessage(jid, { text: pickRandomOption(argsText) }, { quoted: msg }));
-    if (cmd === 'rate') return void (await sock.sendMessage(jid, { text: rateSomething(argsText) }, { quoted: msg }));
-    if (cmd === 'apakah') return void (await sock.sendMessage(jid, { text: askMagicShell(argsText) }, { quoted: msg }));
-    if (cmd === 'alay') return void (await sock.sendMessage(jid, { text: toAlayText(argsText || quotedText) }, { quoted: msg }));
-    if (cmd === 'balik') return void (await sock.sendMessage(jid, { text: reverseText(argsText || quotedText) }, { quoted: msg }));
-    if (cmd === 'b64enc') return void (await sock.sendMessage(jid, { text: base64Encode(argsText || quotedText) }, { quoted: msg }));
-    if (cmd === 'b64dec') return void (await sock.sendMessage(jid, { text: base64Decode(argsText || quotedText) }, { quoted: msg }));
-    if (cmd === 'pass') return void (await sock.sendMessage(jid, { text: generatePassword(argsText) }, { quoted: msg }));
-    if (cmd === 'jam' || cmd === 'waktu') return void (await sock.sendMessage(jid, { text: getCurrentTimeText() }, { quoted: msg }));
-    if (cmd === 'uuid') return void (await sock.sendMessage(jid, { text: generateUuid() }, { quoted: msg }));
-    if (cmd === 'hash') return void (await sock.sendMessage(jid, { text: hashText(argsText || quotedText) }, { quoted: msg }));
-    if (cmd === 'hex') return void (await sock.sendMessage(jid, { text: textToHex(argsText || quotedText) }, { quoted: msg }));
-    if (cmd === 'unhex') return void (await sock.sendMessage(jid, { text: hexToText(argsText || quotedText) }, { quoted: msg }));
-    if (cmd === 'bin') return void (await sock.sendMessage(jid, { text: textToBinary(argsText || quotedText) }, { quoted: msg }));
-    if (cmd === 'unbin') return void (await sock.sendMessage(jid, { text: binaryToText(argsText || quotedText) }, { quoted: msg }));
-    if (cmd === 'morse') return void (await sock.sendMessage(jid, { text: textToMorse(argsText || quotedText) }, { quoted: msg }));
-    if (cmd === 'upper') return void (await sock.sendMessage(jid, { text: (argsText || quotedText || '').toUpperCase() || '❌ Masukkan teks!' }, { quoted: msg }));
-    if (cmd === 'lower') return void (await sock.sendMessage(jid, { text: (argsText || quotedText || '').toLowerCase() || '❌ Masukkan teks!' }, { quoted: msg }));
-    if (cmd === 'count') return void (await sock.sendMessage(jid, { text: countTextStats(argsText || quotedText) }, { quoted: msg }));
-    if (cmd === 'slug') return void (await sock.sendMessage(jid, { text: toSlug(argsText || quotedText) }, { quoted: msg }));
-    if (cmd === 'json') return void (await sock.sendMessage(jid, { text: formatJsonText(argsText || quotedText) }, { quoted: msg }));
-    if (cmd === 'suit') return void (await sock.sendMessage(jid, { text: playSuit(argsText) }, { quoted: msg }));
-    if (cmd === 'random') return void (await sock.sendMessage(jid, { text: randomNumber(argsText) }, { quoted: msg }));
-    if (cmd === 'truth') return void (await sock.sendMessage(jid, { text: getRandomTruth() }, { quoted: msg }));
-    if (cmd === 'dare') return void (await sock.sendMessage(jid, { text: getRandomDare() }, { quoted: msg }));
-    if (cmd === 'gombal') return void (await sock.sendMessage(jid, { text: getRandomGombal() }, { quoted: msg }));
-    if (cmd === 'tebaktebakan') return void (await sock.sendMessage(jid, { text: getRandomRiddle() }, { quoted: msg }));
-
+    if (cmd === 'quote' || cmd === 'q')
+        return void (await sock.sendMessage(jid, { text: getRandomQuote() }, { quoted: msg }));
+    if (cmd === 'pantun')
+        return void (await sock.sendMessage(jid, { text: getRandomPantun() }, { quoted: msg }));
+    if (cmd === 'fakta')
+        return void (await sock.sendMessage(jid, { text: getRandomFact() }, { quoted: msg }));
+    if (cmd === 'khodam')
+        return void (await sock.sendMessage(jid, { text: checkKhodam(argsText) }, { quoted: msg }));
+    if (cmd === 'cekjodoh')
+        return void (await sock.sendMessage(jid, { text: checkJodoh(argsText) }, { quoted: msg }));
+    if (cmd === 'calc')
+        return void (await sock.sendMessage(jid, { text: safeCalculate(argsText) }, { quoted: msg }));
+    if (cmd === 'dadu')
+        return void (await sock.sendMessage(jid, { text: rollDice() }, { quoted: msg }));
+    if (cmd === 'koin')
+        return void (await sock.sendMessage(jid, { text: flipCoin() }, { quoted: msg }));
+    if (cmd === 'pilih')
+        return void (await sock.sendMessage(jid, { text: pickRandomOption(argsText) }, { quoted: msg }));
+    if (cmd === 'rate')
+        return void (await sock.sendMessage(jid, { text: rateSomething(argsText) }, { quoted: msg }));
+    if (cmd === 'apakah')
+        return void (await sock.sendMessage(jid, { text: askMagicShell(argsText) }, { quoted: msg }));
+    if (cmd === 'alay')
+        return void (await sock.sendMessage(jid, { text: toAlayText(argsText || quotedText) }, { quoted: msg }));
+    if (cmd === 'balik')
+        return void (await sock.sendMessage(jid, { text: reverseText(argsText || quotedText) }, { quoted: msg }));
+    if (cmd === 'b64enc')
+        return void (await sock.sendMessage(jid, { text: base64Encode(argsText || quotedText) }, { quoted: msg }));
+    if (cmd === 'b64dec')
+        return void (await sock.sendMessage(jid, { text: base64Decode(argsText || quotedText) }, { quoted: msg }));
+    if (cmd === 'pass')
+        return void (await sock.sendMessage(jid, { text: generatePassword(argsText) }, { quoted: msg }));
+    if (cmd === 'jam' || cmd === 'waktu')
+        return void (await sock.sendMessage(jid, { text: getCurrentTimeText() }, { quoted: msg }));
+    if (cmd === 'uuid')
+        return void (await sock.sendMessage(jid, { text: generateUuid() }, { quoted: msg }));
+    if (cmd === 'hash')
+        return void (await sock.sendMessage(jid, { text: hashText(argsText || quotedText) }, { quoted: msg }));
+    if (cmd === 'hex')
+        return void (await sock.sendMessage(jid, { text: textToHex(argsText || quotedText) }, { quoted: msg }));
+    if (cmd === 'unhex')
+        return void (await sock.sendMessage(jid, { text: hexToText(argsText || quotedText) }, { quoted: msg }));
+    if (cmd === 'bin')
+        return void (await sock.sendMessage(jid, { text: textToBinary(argsText || quotedText) }, { quoted: msg }));
+    if (cmd === 'unbin')
+        return void (await sock.sendMessage(jid, { text: binaryToText(argsText || quotedText) }, { quoted: msg }));
+    if (cmd === 'morse')
+        return void (await sock.sendMessage(jid, { text: textToMorse(argsText || quotedText) }, { quoted: msg }));
+    if (cmd === 'upper')
+        return void (await sock.sendMessage(jid, { text: (argsText || quotedText || '').toUpperCase() || '❌ Masukkan teks!' }, { quoted: msg }));
+    if (cmd === 'lower')
+        return void (await sock.sendMessage(jid, { text: (argsText || quotedText || '').toLowerCase() || '❌ Masukkan teks!' }, { quoted: msg }));
+    if (cmd === 'count')
+        return void (await sock.sendMessage(jid, { text: countTextStats(argsText || quotedText) }, { quoted: msg }));
+    if (cmd === 'slug')
+        return void (await sock.sendMessage(jid, { text: toSlug(argsText || quotedText) }, { quoted: msg }));
+    if (cmd === 'json')
+        return void (await sock.sendMessage(jid, { text: formatJsonText(argsText || quotedText) }, { quoted: msg }));
+    if (cmd === 'suit')
+        return void (await sock.sendMessage(jid, { text: playSuit(argsText) }, { quoted: msg }));
+    if (cmd === 'random')
+        return void (await sock.sendMessage(jid, { text: randomNumber(argsText) }, { quoted: msg }));
+    if (cmd === 'truth')
+        return void (await sock.sendMessage(jid, { text: getRandomTruth() }, { quoted: msg }));
+    if (cmd === 'dare')
+        return void (await sock.sendMessage(jid, { text: getRandomDare() }, { quoted: msg }));
+    if (cmd === 'gombal')
+        return void (await sock.sendMessage(jid, { text: getRandomGombal() }, { quoted: msg }));
+    if (cmd === 'tebaktebakan')
+        return void (await sock.sendMessage(jid, { text: getRandomRiddle() }, { quoted: msg }));
     // Tag all member grup (.tagall [pesan])
     if (cmd === 'tagall') {
         if (!jid.endsWith('@g.us')) {
@@ -364,13 +320,13 @@ export async function handleIncomingMessage(sock, msg, botStartTimeSec = 0) {
             const header = argsText.trim() || '📢 Perhatian semuanya!';
             const body = mentions.map((id) => `@${id.split('@')[0]}`).join(' ');
             await sock.sendMessage(jid, { text: `${header}\n\n${body}`, mentions }, { quoted: msg });
-        } catch (err) {
+        }
+        catch (err) {
             console.error('Gagal tagall:', err?.message || err);
             await sock.sendMessage(jid, { text: '⚠️ Gagal mengambil daftar anggota grup.' }, { quoted: msg });
         }
         return;
     }
-
     // Google TTS (.tts <teks>)
     if (cmd === 'tts') {
         const ttsInput = (argsText || quotedText).trim();
@@ -383,37 +339,31 @@ export async function handleIncomingMessage(sock, msg, botStartTimeSec = 0) {
             const vnBuffer = await googleTtsVoiceNote(ttsInput, 'id');
             await sock.sendMessage(jid, { audio: vnBuffer, mimetype: 'audio/ogg; codecs=opus', ptt: true }, { quoted: msg });
             await sock.sendMessage(jid, { react: { text: '✅', key: msg.key } });
-        } catch (err) {
+        }
+        catch (err) {
             console.error('Gagal TTS:', err?.message || err);
             await sock.sendMessage(jid, { react: { text: '❌', key: msg.key } });
             await sock.sendMessage(jid, { text: '⚠️ Gagal membuat suara Google TTS.' }, { quoted: msg });
         }
         return;
     }
-
     // Brat Generator
     if (cmd === 'brat' || cmd === 'bratwhite' || cmd === 'bratanim' || cmd === 'bratvid') {
         let bratText = argsText.trim();
         let animated = cmd === 'bratanim' || cmd === 'bratvid';
         let white = cmd === 'bratwhite';
-
         if (bratText.startsWith('-a ')) {
             animated = true;
             bratText = bratText.slice(3).trim();
-        } else if (bratText.startsWith('-w ')) {
+        }
+        else if (bratText.startsWith('-w ')) {
             white = true;
             bratText = bratText.slice(3).trim();
         }
-
         if (!bratText) {
-            await sock.sendMessage(
-                jid,
-                { text: '❌ Masukkan teks! Contoh:\n`.brat santai aja`\n`.bratanim kata demi kata`\n`.bratwhite versi putih`' },
-                { quoted: msg }
-            );
+            await sock.sendMessage(jid, { text: '❌ Masukkan teks! Contoh:\n`.brat santai aja`\n`.bratanim kata demi kata`\n`.bratwhite versi putih`' }, { quoted: msg });
             return;
         }
-
         await sock.sendMessage(jid, { react: { text: '⏳', key: msg.key } });
         try {
             const stickerBuffer = animated
@@ -421,62 +371,54 @@ export async function handleIncomingMessage(sock, msg, botStartTimeSec = 0) {
                 : await createBratSticker(bratText, { white });
             await sock.sendMessage(jid, { sticker: stickerBuffer }, { quoted: msg });
             await sock.sendMessage(jid, { react: { text: '✅', key: msg.key } });
-        } catch (err) {
+        }
+        catch (err) {
             console.error('Gagal membuat brat:', err?.message || err);
             await sock.sendMessage(jid, { react: { text: '❌', key: msg.key } });
             await sock.sendMessage(jid, { text: '⚠️ Gagal membuat stiker Brat.' }, { quoted: msg });
         }
         return;
     }
-
     // Stiker Gambar / Video (Normal & Pure HD 512x512)
-    if (
-        cmd === 's' ||
+    if (cmd === 's' ||
         cmd === 'stiker' ||
         cmd === 'sticker' ||
         cmd === 'spure' ||
         cmd === 'stikerpure' ||
-        cmd === 'shd'
-    ) {
+        cmd === 'shd') {
         if (!targetMsg || (mediaType !== 'image' && mediaType !== 'video')) {
             await sock.sendMessage(jid, { text: `❌ Kirim atau reply *gambar/video* dengan caption \`.${cmd}\`` }, { quoted: msg });
             return;
         }
-
         const isPure = cmd === 'spure' || cmd === 'stikerpure' || cmd === 'shd';
         const meta = parseStickerMeta(argsText);
         await sock.sendMessage(jid, { react: { text: '⏳', key: msg.key } });
-
         try {
             const buffer = await downloadMedia(sock, targetMsg);
-            const stickerBuffer =
-                mediaType === 'image'
-                    ? await imageToSticker(buffer, meta)
-                    : isPure
-                        ? await videoToPureSticker(buffer, meta)
-                        : await videoToSticker(buffer, meta);
-
+            const stickerBuffer = mediaType === 'image'
+                ? await imageToSticker(buffer, meta)
+                : isPure
+                    ? await videoToPureSticker(buffer, meta)
+                    : await videoToSticker(buffer, meta);
             await sock.sendMessage(jid, { sticker: stickerBuffer }, { quoted: msg });
             await sock.sendMessage(jid, { react: { text: '✅', key: msg.key } });
-        } catch (err) {
+        }
+        catch (err) {
             console.error('Gagal membuat stiker:', err?.message || err);
             await sock.sendMessage(jid, { react: { text: '❌', key: msg.key } });
             await sock.sendMessage(jid, { text: '⚠️ Gagal mengonversi media ke stiker.' }, { quoted: msg });
         }
         return;
     }
-
     // Stiker Audio (Sound Sticker Normal & Pure HD 512x512)
     if (cmd === 'sa' || cmd === 'stikeraudio' || cmd === 'stickeraudio' || cmd === 'sapure' || cmd === 'stikeraudiopure') {
         if (!targetMsg || mediaType !== 'video') {
             await sock.sendMessage(jid, { text: `❌ Kirim atau reply *video* (yang ada suaranya) dengan caption \`.${cmd}\`` }, { quoted: msg });
             return;
         }
-
         const isPure = cmd === 'sapure' || cmd === 'stikeraudiopure';
         const meta = parseStickerMeta(argsText);
         await sock.sendMessage(jid, { react: { text: '⏳', key: msg.key } });
-
         try {
             const buffer = await downloadMedia(sock, targetMsg);
             const saMeta = { ...meta, maxBytes: 480 * 1024 };
@@ -484,19 +426,11 @@ export async function handleIncomingMessage(sock, msg, botStartTimeSec = 0) {
                 isPure ? videoToPureSticker(buffer, saMeta) : videoToSticker(buffer, saMeta),
                 mediaToOpusAudioWithMeta(buffer, 'mp4', 30)
             ]);
-
-            const [stickerContent, audioContent] = await Promise.all([
+            const [stickerContent, audioContent] = (await Promise.all([
                 generateWAMessageContent({ sticker: stickerBuffer, isAnimated: true }, { upload: sock.waUploadToServer }),
-                generateWAMessageContent(
-                    { audio: audioResult.buffer, mimetype: 'audio/ogg; codecs=opus', ptt: true },
-                    { upload: sock.waUploadToServer }
-                )
-            ]);
-
-            audioContent.audioMessage.seconds = Math.max(
-                1,
-                Math.round(Number(audioContent.audioMessage.seconds) || audioResult.seconds)
-            );
+                generateWAMessageContent({ audio: audioResult.buffer, mimetype: 'audio/ogg; codecs=opus', ptt: true }, { upload: sock.waUploadToServer })
+            ]));
+            audioContent.audioMessage.seconds = Math.max(1, Math.round(Number(audioContent.audioMessage.seconds) || audioResult.seconds));
             if (!audioContent.audioMessage.waveform || audioContent.audioMessage.waveform.length === 0) {
                 const fallbackWave = new Uint8Array(64);
                 for (let i = 0; i < 64; i++) {
@@ -504,63 +438,54 @@ export async function handleIncomingMessage(sock, msg, botStartTimeSec = 0) {
                 }
                 audioContent.audioMessage.waveform = fallbackWave;
             }
-
-            const soundStickerMsg = generateWAMessageFromContent(
-                jid,
-                {
-                    stickerMessage: {
-                        ...stickerContent.stickerMessage,
-                        isAnimated: true,
-                        stickerSentTs: Date.now(),
-                        audioMessage: audioContent.audioMessage
-                    }
-                },
-                { userJid: sock.user?.id, quoted: msg }
-            );
-
-            await sock.relayMessage(jid, soundStickerMsg.message, { messageId: soundStickerMsg.key.id });
+            const soundStickerMsg = generateWAMessageFromContent(jid, {
+                stickerMessage: {
+                    ...stickerContent.stickerMessage,
+                    isAnimated: true,
+                    stickerSentTs: Date.now(),
+                    audioMessage: audioContent.audioMessage
+                }
+            }, { userJid: sock.user?.id, quoted: msg });
+            await sock.relayMessage(jid, soundStickerMsg.message, { messageId: soundStickerMsg.key.id ?? undefined });
             await sock.sendMessage(jid, { react: { text: '✅', key: msg.key } });
-        } catch (err) {
+        }
+        catch (err) {
             console.error('Gagal membuat stiker audio:', err?.message || err);
             await sock.sendMessage(jid, { react: { text: '❌', key: msg.key } });
             await sock.sendMessage(jid, { text: '⚠️ Gagal memproses stiker audio.' }, { quoted: msg });
         }
         return;
     }
-
     // Stiker -> Gambar PNG
     if (cmd === 'toimg' || cmd === 'toimage') {
         if (!targetMsg || mediaType !== 'sticker') {
             await sock.sendMessage(jid, { text: '❌ Reply *stiker* dengan `.toimg`' }, { quoted: msg });
             return;
         }
-
         await sock.sendMessage(jid, { react: { text: '⏳', key: msg.key } });
         try {
             const buffer = await downloadMedia(sock, targetMsg);
             const pngBuffer = await stickerToImage(buffer);
             await sock.sendMessage(jid, { image: pngBuffer, caption: '✅ Berhasil diubah ke gambar' }, { quoted: msg });
             await sock.sendMessage(jid, { react: { text: '✅', key: msg.key } });
-        } catch (err) {
+        }
+        catch (err) {
             console.error('Gagal toimg:', err?.message || err);
             await sock.sendMessage(jid, { react: { text: '❌', key: msg.key } });
             await sock.sendMessage(jid, { text: '⚠️ Gagal mengubah stiker ke gambar.' }, { quoted: msg });
         }
         return;
     }
-
     // Stiker animasi / video -> GIF atau MP4
     if (cmd === 'togif' || cmd === 'tovid' || cmd === 'tomedia') {
         if (!targetMsg || (mediaType !== 'sticker' && mediaType !== 'video')) {
             await sock.sendMessage(jid, { text: `❌ Reply *stiker animasi/video* dengan \`.${cmd}\`` }, { quoted: msg });
             return;
         }
-
         await sock.sendMessage(jid, { react: { text: '⏳', key: msg.key } });
         try {
             const buffer = await downloadMedia(sock, targetMsg);
             let audioBuffer = null;
-
             const embeddedAudio = targetMsg.message?.stickerMessage?.audioMessage;
             if (mediaType === 'sticker' && embeddedAudio && cmd !== 'togif') {
                 try {
@@ -568,52 +493,49 @@ export async function handleIncomingMessage(sock, msg, botStartTimeSec = 0) {
                         key: targetMsg.key,
                         message: { audioMessage: embeddedAudio }
                     });
-                } catch (e) {
+                }
+                catch (e) {
                     console.warn('Gagal mengunduh audio dari stiker audio:', e?.message || e);
                 }
             }
-
             const mp4Buffer = await mediaToMp4(buffer, mediaType === 'sticker' ? 'webp' : 'mp4', audioBuffer);
-            await sock.sendMessage(
-                jid,
-                { video: mp4Buffer, gifPlayback: cmd === 'togif' },
-                { quoted: msg }
-            );
+            await sock.sendMessage(jid, { video: mp4Buffer, gifPlayback: cmd === 'togif' }, { quoted: msg });
             await sock.sendMessage(jid, { react: { text: '✅', key: msg.key } });
-        } catch (err) {
+        }
+        catch (err) {
             console.error(`Gagal ${cmd}:`, err?.message || err);
             await sock.sendMessage(jid, { react: { text: '❌', key: msg.key } });
             await sock.sendMessage(jid, { text: `⚠️ Gagal mengonversi ke ${cmd === 'togif' ? 'GIF' : 'video'}.` }, { quoted: msg });
         }
         return;
     }
-
     // Filter Gambar/Stiker
-    if (IMAGE_FILTERS[cmd]) {
+    const imageFilter = IMAGE_FILTERS[cmd];
+    if (imageFilter) {
         if (!targetMsg || (mediaType !== 'image' && mediaType !== 'sticker')) {
             await sock.sendMessage(jid, { text: `❌ Kirim/reply *gambar atau stiker* dengan \`.${cmd}\`` }, { quoted: msg });
             return;
         }
-
         await sock.sendMessage(jid, { react: { text: '⏳', key: msg.key } });
         try {
             const buffer = await downloadMedia(sock, targetMsg);
-            const pngOut = await applyImageFilter(buffer, IMAGE_FILTERS[cmd], mediaType === 'sticker' ? 'webp' : 'png');
+            const pngOut = await applyImageFilter(buffer, imageFilter, mediaType === 'sticker' ? 'webp' : 'png');
             if (mediaType === 'sticker') {
                 const stickerOut = await imageToSticker(pngOut, { packname: 'BotWa', author: 'Sunandar' });
                 await sock.sendMessage(jid, { sticker: stickerOut }, { quoted: msg });
-            } else {
+            }
+            else {
                 await sock.sendMessage(jid, { image: pngOut }, { quoted: msg });
             }
             await sock.sendMessage(jid, { react: { text: '✅', key: msg.key } });
-        } catch (err) {
+        }
+        catch (err) {
             console.error(`Gagal ${cmd}:`, err?.message || err);
             await sock.sendMessage(jid, { react: { text: '❌', key: msg.key } });
             await sock.sendMessage(jid, { text: `⚠️ Gagal menerapkan efek \`.${cmd}\`.` }, { quoted: msg });
         }
         return;
     }
-
     // Rotate
     if (cmd === 'rotate') {
         if (!targetMsg || (mediaType !== 'image' && mediaType !== 'sticker' && mediaType !== 'video')) {
@@ -631,37 +553,37 @@ export async function handleIncomingMessage(sock, msg, botStartTimeSec = 0) {
             await sock.sendMessage(jid, { text: '❌ Sudut harus `90`, `180`, atau `270`.' }, { quoted: msg });
             return;
         }
-
         await sock.sendMessage(jid, { react: { text: '⏳', key: msg.key } });
         try {
             const buffer = await downloadMedia(sock, targetMsg);
             if (mediaType === 'video') {
                 const out = await transformVideo(buffer, { vf });
                 await sock.sendMessage(jid, { video: out }, { quoted: msg });
-            } else {
+            }
+            else {
                 const pngOut = await applyImageFilter(buffer, vf, mediaType === 'sticker' ? 'webp' : 'png');
                 if (mediaType === 'sticker') {
                     await sock.sendMessage(jid, { sticker: await imageToSticker(pngOut) }, { quoted: msg });
-                } else {
+                }
+                else {
                     await sock.sendMessage(jid, { image: pngOut }, { quoted: msg });
                 }
             }
             await sock.sendMessage(jid, { react: { text: '✅', key: msg.key } });
-        } catch (err) {
+        }
+        catch (err) {
             console.error('Gagal rotate:', err?.message || err);
             await sock.sendMessage(jid, { react: { text: '❌', key: msg.key } });
             await sock.sendMessage(jid, { text: '⚠️ Gagal memutar media.' }, { quoted: msg });
         }
         return;
     }
-
     // Speed & Reverse
     if (cmd === 'speed' || cmd === 'reverse') {
         if (!targetMsg || (mediaType !== 'video' && mediaType !== 'audio')) {
             await sock.sendMessage(jid, { text: `❌ Kirim/reply *video/audio* dengan \`.${cmd}\`` }, { quoted: msg });
             return;
         }
-
         await sock.sendMessage(jid, { react: { text: '⏳', key: msg.key } });
         try {
             const buffer = await downloadMedia(sock, targetMsg);
@@ -669,11 +591,13 @@ export async function handleIncomingMessage(sock, msg, botStartTimeSec = 0) {
                 if (mediaType === 'video') {
                     const out = await transformVideo(buffer, { reverse: true });
                     await sock.sendMessage(jid, { video: out }, { quoted: msg });
-                } else {
+                }
+                else {
                     const out = await transformAudio(buffer, 'ogg', 'areverse');
                     await sock.sendMessage(jid, { audio: out, mimetype: 'audio/mpeg', ptt: false }, { quoted: msg });
                 }
-            } else {
+            }
+            else {
                 const spd = Math.min(2.0, Math.max(0.5, parseFloat(argsText) || 1.5));
                 if (mediaType === 'video') {
                     const out = await transformVideo(buffer, {
@@ -681,48 +605,48 @@ export async function handleIncomingMessage(sock, msg, botStartTimeSec = 0) {
                         af: `atempo=${spd}`
                     });
                     await sock.sendMessage(jid, { video: out }, { quoted: msg });
-                } else {
+                }
+                else {
                     const out = await transformAudio(buffer, 'ogg', `atempo=${spd}`);
                     await sock.sendMessage(jid, { audio: out, mimetype: 'audio/mpeg', ptt: false }, { quoted: msg });
                 }
             }
             await sock.sendMessage(jid, { react: { text: '✅', key: msg.key } });
-        } catch (err) {
+        }
+        catch (err) {
             console.error(`Gagal ${cmd}:`, err?.message || err);
             await sock.sendMessage(jid, { react: { text: '❌', key: msg.key } });
             await sock.sendMessage(jid, { text: `⚠️ Gagal memproses \`.${cmd}\`.` }, { quoted: msg });
         }
         return;
     }
-
     // Efek Audio
-    if (AUDIO_EFFECTS[cmd]) {
+    const audioEffect = AUDIO_EFFECTS[cmd];
+    if (audioEffect) {
         if (!targetMsg || (mediaType !== 'audio' && mediaType !== 'video')) {
             await sock.sendMessage(jid, { text: `❌ Kirim/reply *audio/VN/video* dengan \`.${cmd}\`` }, { quoted: msg });
             return;
         }
-
         await sock.sendMessage(jid, { react: { text: '⏳', key: msg.key } });
         try {
             const buffer = await downloadMedia(sock, targetMsg);
-            const out = await transformAudio(buffer, mediaType === 'video' ? 'mp4' : 'ogg', AUDIO_EFFECTS[cmd]);
+            const out = await transformAudio(buffer, mediaType === 'video' ? 'mp4' : 'ogg', audioEffect);
             await sock.sendMessage(jid, { audio: out, mimetype: 'audio/mpeg', ptt: false }, { quoted: msg });
             await sock.sendMessage(jid, { react: { text: '✅', key: msg.key } });
-        } catch (err) {
+        }
+        catch (err) {
             console.error(`Gagal efek ${cmd}:`, err?.message || err);
             await sock.sendMessage(jid, { react: { text: '❌', key: msg.key } });
             await sock.sendMessage(jid, { text: `⚠️ Gagal menerapkan efek \`.${cmd}\`.` }, { quoted: msg });
         }
         return;
     }
-
     // Ganti Watermark Pack Stiker
     if (cmd === 'wm' || cmd === 'rename') {
         if (!targetMsg || mediaType !== 'sticker') {
             await sock.sendMessage(jid, { text: '❌ Reply *stiker* dengan `.wm NamaPack|Author`' }, { quoted: msg });
             return;
         }
-
         const meta = parseStickerMeta(argsText);
         await sock.sendMessage(jid, { react: { text: '⏳', key: msg.key } });
         try {
@@ -730,49 +654,48 @@ export async function handleIncomingMessage(sock, msg, botStartTimeSec = 0) {
             const updatedSticker = await changeStickerExif(buffer, meta.packname, meta.author);
             await sock.sendMessage(jid, { sticker: updatedSticker }, { quoted: msg });
             await sock.sendMessage(jid, { react: { text: '✅', key: msg.key } });
-        } catch (err) {
+        }
+        catch (err) {
             console.error('Gagal wm:', err?.message || err);
             await sock.sendMessage(jid, { react: { text: '❌', key: msg.key } });
             await sock.sendMessage(jid, { text: '⚠️ Gagal mengganti watermark stiker.' }, { quoted: msg });
         }
         return;
     }
-
     // Voice Note
     if (cmd === 'tovn' || cmd === 'toaudio') {
         if (!targetMsg || (mediaType !== 'video' && mediaType !== 'audio')) {
             await sock.sendMessage(jid, { text: '❌ Kirim atau reply *video/audio* dengan caption `.tovn`' }, { quoted: msg });
             return;
         }
-
         await sock.sendMessage(jid, { react: { text: '⏳', key: msg.key } });
         try {
             const buffer = await downloadMedia(sock, targetMsg);
             const audioBuffer = await mediaToOpusAudio(buffer, mediaType === 'video' ? 'mp4' : 'mp3', 60);
             await sock.sendMessage(jid, { audio: audioBuffer, mimetype: 'audio/ogg; codecs=opus', ptt: true }, { quoted: msg });
             await sock.sendMessage(jid, { react: { text: '✅', key: msg.key } });
-        } catch (err) {
+        }
+        catch (err) {
             console.error('Gagal mengonversi ke VN:', err?.message || err);
             await sock.sendMessage(jid, { react: { text: '❌', key: msg.key } });
             await sock.sendMessage(jid, { text: '⚠️ Gagal mengonversi ke Voice Note.' }, { quoted: msg });
         }
         return;
     }
-
     // Video/Audio -> MP3
     if (cmd === 'tomp3') {
         if (!targetMsg || (mediaType !== 'video' && mediaType !== 'audio')) {
             await sock.sendMessage(jid, { text: '❌ Kirim atau reply *video/audio* dengan caption `.tomp3`' }, { quoted: msg });
             return;
         }
-
         await sock.sendMessage(jid, { react: { text: '⏳', key: msg.key } });
         try {
             const buffer = await downloadMedia(sock, targetMsg);
             const mp3Buffer = await mediaToMp3(buffer, mediaType === 'video' ? 'mp4' : 'ogg');
             await sock.sendMessage(jid, { audio: mp3Buffer, mimetype: 'audio/mpeg', ptt: false }, { quoted: msg });
             await sock.sendMessage(jid, { react: { text: '✅', key: msg.key } });
-        } catch (err) {
+        }
+        catch (err) {
             console.error('Gagal tomp3:', err?.message || err);
             await sock.sendMessage(jid, { react: { text: '❌', key: msg.key } });
             await sock.sendMessage(jid, { text: '⚠️ Gagal mengonversi ke MP3.' }, { quoted: msg });

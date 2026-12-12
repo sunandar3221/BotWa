@@ -1,15 +1,42 @@
 import fs from 'fs/promises';
 import path from 'path';
 
+/** Satu pesan dalam riwayat percakapan AI. */
+interface ChatMessage {
+    role: 'user' | 'assistant';
+    content: string;
+}
+
+/** Konfigurasi kredensial satu provider AI. */
+interface ProviderConfig {
+    apiKey?: string;
+    model?: string;
+    accountId?: string;
+    workerUrl?: string;
+}
+
+/** Struktur file `ai_config.json`. */
+interface AiConfig {
+    activeProvider: string;
+    providers: Record<string, ProviderConfig>;
+}
+
+/** Spesifikasi statis sebuah provider AI. */
+interface AiProviderSpec {
+    name: string;
+    defaultModel: string;
+    url: string | ((model: string, credential: string) => string);
+}
+
 const CONFIG_PATH = path.resolve('./ai_config.json');
 const MAX_HISTORY_MESSAGES = 20;
-const chatHistories = new Map(); // Map<jid, Array<{ role: 'user'|'assistant', content: string }>>
+const chatHistories = new Map<string, ChatMessage[]>();
 
-export function clearAiHistory(jid) {
+export function clearAiHistory(jid: string): void {
     chatHistories.delete(jid);
 }
 
-export const AI_PROVIDERS = {
+export const AI_PROVIDERS: Record<string, AiProviderSpec> = {
     gemini: {
         name: 'Google Gemini',
         defaultModel: 'gemini-2.5-flash',
@@ -44,20 +71,24 @@ export const AI_PROVIDERS = {
     }
 };
 
-export async function loadAiConfig() {
+export async function loadAiConfig(): Promise<AiConfig> {
     try {
         const raw = await fs.readFile(CONFIG_PATH, 'utf-8');
-        return JSON.parse(raw);
+        const parsed = JSON.parse(raw) as Partial<AiConfig>;
+        return {
+            activeProvider: parsed.activeProvider || '',
+            providers: parsed.providers || {}
+        };
     } catch {
         return { activeProvider: '', providers: {} };
     }
 }
 
-export async function saveAiConfig(config) {
+export async function saveAiConfig(config: AiConfig): Promise<void> {
     await fs.writeFile(CONFIG_PATH, JSON.stringify(config, null, 2), 'utf-8');
 }
 
-export async function setupAiProvider(argsText) {
+export async function setupAiProvider(argsText: string): Promise<string> {
     const parts = argsText.trim().split(/\s+/).filter(Boolean);
     const config = await loadAiConfig();
     const providerList = Object.keys(AI_PROVIDERS).join(', ');
@@ -174,7 +205,7 @@ export async function setupAiProvider(argsText) {
     return `✅ *${AI_PROVIDERS[provider].name}* berhasil disimpan & diaktifkan!\n• Model: \`${model}\`\n• Sekarang kamu bisa pakai \`.ai <pertanyaan>\``;
 }
 
-export async function askAi(prompt, chatId = 'default') {
+export async function askAi(prompt: string, chatId = 'default'): Promise<string> {
     const config = await loadAiConfig();
     const providerKey = config.activeProvider;
     const providerCfg = config.providers?.[providerKey];
@@ -187,7 +218,7 @@ export async function askAi(prompt, chatId = 'default') {
     const model = providerCfg.model || spec.defaultModel;
 
     const history = chatHistories.get(chatId) || [];
-    const messages = [...history, { role: 'user', content: prompt }];
+    const messages: ChatMessage[] = [...history, { role: 'user', content: prompt }];
 
     let reply = '';
 
@@ -196,7 +227,8 @@ export async function askAi(prompt, chatId = 'default') {
             role: m.role === 'assistant' ? 'model' : 'user',
             parts: [{ text: m.content }]
         }));
-        const res = await fetch(spec.url(model, providerCfg.apiKey), {
+        const url = typeof spec.url === 'function' ? spec.url(model, providerCfg.apiKey || '') : spec.url;
+        const res = await fetch(url, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -204,14 +236,16 @@ export async function askAi(prompt, chatId = 'default') {
                 generationConfig: { maxOutputTokens: 4096 }
             })
         });
-        const data = await res.json();
+        const data: any = await res.json();
         if (!res.ok) {
             throw new Error(data?.error?.message || `HTTP ${res.status}`);
         }
-        reply = data?.candidates?.[0]?.content?.parts?.map((p) => p.text).join('')?.trim() || '';
+        reply = data?.candidates?.[0]?.content?.parts?.map((p: any) => p.text).join('')?.trim() || '';
     } else if (providerKey === 'cloudflare') {
-        const endpoint = providerCfg.workerUrl || spec.url(model, providerCfg.accountId);
-        const headers = { 'Content-Type': 'application/json' };
+        const endpoint =
+            providerCfg.workerUrl ||
+            (typeof spec.url === 'function' ? spec.url(model, providerCfg.accountId || '') : spec.url);
+        const headers: Record<string, string> = { 'Content-Type': 'application/json' };
         if (providerCfg.apiKey) {
             headers.Authorization = `Bearer ${providerCfg.apiKey}`;
         }
@@ -224,7 +258,7 @@ export async function askAi(prompt, chatId = 'default') {
                 max_tokens: 2048
             })
         });
-        const data = await res.json();
+        const data: any = await res.json();
         if (!res.ok || data?.success === false) {
             const errMsg = data?.errors?.[0]?.message || data?.error?.message || `HTTP ${res.status}`;
             throw new Error(errMsg);
@@ -238,7 +272,8 @@ export async function askAi(prompt, chatId = 'default') {
         ).trim();
     } else {
         // OpenAI-compatible providers: openai, groq, openrouter, deepseek
-        const res = await fetch(spec.url, {
+        const url = typeof spec.url === 'function' ? spec.url(model, providerCfg.apiKey || '') : spec.url;
+        const res = await fetch(url, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -250,7 +285,7 @@ export async function askAi(prompt, chatId = 'default') {
                 max_tokens: 4096
             })
         });
-        const data = await res.json();
+        const data: any = await res.json();
         if (!res.ok) {
             throw new Error(data?.error?.message || `HTTP ${res.status}`);
         }
@@ -262,7 +297,7 @@ export async function askAi(prompt, chatId = 'default') {
     }
 
     // Simpan riwayat percakapan per chat agar AI ingat konteks sebelumnya
-    const updated = [...messages, { role: 'assistant', content: reply }];
+    const updated: ChatMessage[] = [...messages, { role: 'assistant', content: reply }];
     chatHistories.set(chatId, updated.slice(-MAX_HISTORY_MESSAGES));
 
     return reply;

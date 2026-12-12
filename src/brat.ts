@@ -9,20 +9,31 @@ import webpmux from 'node-webpmux';
 
 const execFileAsync = promisify(execFile);
 
-function getFfmpegPath(customFfmpeg) {
+/** Opsi pembuatan stiker Brat. */
+export interface BratOptions {
+    white?: boolean;
+    packname?: string;
+    author?: string;
+    ffmpegPath?: string;
+}
+
+type Rgb = [number, number, number];
+
+function getFfmpegPath(customFfmpeg?: string): string {
+    const bundled = ffmpegPath as unknown as string | null;
     return (
         customFfmpeg ||
         process.env.BOT_FFMPEG_PATH ||
-        (process.platform === 'android' ? 'ffmpeg' : ffmpegPath || 'ffmpeg')
+        (process.platform === 'android' ? 'ffmpeg' : bundled || 'ffmpeg')
     );
 }
 
-function getTempDir() {
+function getTempDir(): string {
     return process.env.BOT_TMP_DIR || os.tmpdir();
 }
 
 // Crisp 5x7 condensed sans-serif bitmap glyphs for Brat lowercase rendering
-const GLYPHS = {
+const GLYPHS: Record<string, number[]> = {
     a: [0x00, 0x00, 0x0e, 0x01, 0x0f, 0x11, 0x0f],
     b: [0x10, 0x10, 0x1e, 0x11, 0x11, 0x11, 0x1e],
     c: [0x00, 0x00, 0x0e, 0x10, 0x10, 0x10, 0x0e],
@@ -70,9 +81,9 @@ const GLYPHS = {
     ' ': [0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]
 };
 
-function wrapLines(text, maxCharsPerLine) {
+function wrapLines(text: string, maxCharsPerLine: number): string[] {
     const words = text.toLowerCase().trim().split(/\s+/).filter(Boolean);
-    const lines = [];
+    const lines: string[] = [];
     let current = '';
 
     for (const word of words) {
@@ -89,7 +100,7 @@ function wrapLines(text, maxCharsPerLine) {
     return lines.length ? lines : [' '];
 }
 
-function renderBratBmp(text, bgRgb = [138, 206, 0], fgRgb = [0, 0, 0]) {
+function renderBratBmp(text: string, bgRgb: Rgb = [138, 206, 0], fgRgb: Rgb = [0, 0, 0]): Buffer {
     const W = 512;
     const H = 512;
     const margin = 42;
@@ -98,7 +109,7 @@ function renderBratBmp(text, bgRgb = [138, 206, 0], fgRgb = [0, 0, 0]) {
 
     // Pick largest scale that fits all wrapped lines cleanly
     let chosenScale = 4;
-    let chosenLines = [text.toLowerCase()];
+    let chosenLines: string[] = [text.toLowerCase()];
     for (let scale = 14; scale >= 3; scale--) {
         const charAdv = Math.max(4, Math.floor(scale * 5.2));
         const maxChars = Math.max(4, Math.floor(usableW / charAdv));
@@ -178,7 +189,11 @@ function renderBratBmp(text, bgRgb = [138, 206, 0], fgRgb = [0, 0, 0]) {
     return buf;
 }
 
-async function addStickerExif(webpBuffer, packname = 'Brat', author = 'Sunandar') {
+async function addStickerExif(
+    webpBuffer: Buffer,
+    packname = 'Brat',
+    author = 'Sunandar'
+): Promise<Buffer> {
     const img = new webpmux.Image();
     await img.load(webpBuffer);
 
@@ -205,8 +220,8 @@ async function addStickerExif(webpBuffer, packname = 'Brat', author = 'Sunandar'
 /**
  * Membuat stiker Brat statis (.brat / .bratwhite).
  */
-export async function createBratSticker(text, options = {}) {
-    const bgRgb = options.white ? [255, 255, 255] : [138, 206, 0];
+export async function createBratSticker(text: string, options: BratOptions = {}): Promise<Buffer> {
+    const bgRgb: Rgb = options.white ? [255, 255, 255] : [138, 206, 0];
     const bmpBuffer = renderBratBmp(text, bgRgb, [0, 0, 0]);
     const id = `${Date.now()}_${crypto.randomBytes(4).toString('hex')}`;
     const inPath = path.join(getTempDir(), `brat_${id}.bmp`);
@@ -233,13 +248,13 @@ export async function createBratSticker(text, options = {}) {
 /**
  * Membuat stiker Brat animasi kata-per-kata (.bratanim / .bratvid).
  */
-export async function createAnimatedBratSticker(text, options = {}) {
+export async function createAnimatedBratSticker(text: string, options: BratOptions = {}): Promise<Buffer> {
     const words = text.toLowerCase().trim().split(/\s+/).filter(Boolean);
     if (words.length <= 1) {
         return createBratSticker(text, options);
     }
 
-    const bgRgb = options.white ? [255, 255, 255] : [138, 206, 0];
+    const bgRgb: Rgb = options.white ? [255, 255, 255] : [138, 206, 0];
     const id = `${Date.now()}_${crypto.randomBytes(4).toString('hex')}`;
     const frameDir = path.join(getTempDir(), `bratanim_${id}`);
     const outPath = path.join(getTempDir(), `bratanim_${id}.webp`);
@@ -248,7 +263,7 @@ export async function createAnimatedBratSticker(text, options = {}) {
         await fs.mkdir(frameDir, { recursive: true });
 
         // Render progressive frames (1 frame per word + 2 hold frames at end)
-        const frames = [];
+        const frames: string[] = [];
         for (let i = 1; i <= words.length; i++) {
             frames.push(words.slice(0, i).join(' '));
         }

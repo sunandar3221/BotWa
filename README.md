@@ -2,6 +2,8 @@
 
 Bot WhatsApp berbasis `@whiskeysockets/baileys` dan `ffmpeg` dengan dukungan login **Pairing Code** maupun **QR Code**, berjalan lancar di **Android (Termux)** maupun **Windows (PowerShell)**.
 
+Kode sumber ditulis dengan **TypeScript** (`src/*.ts`) dan dikompilasi ke folder `dist/`. Folder `dist/` sudah ikut disertakan di repositori sehingga bot bisa langsung dijalankan tanpa proses build.
+
 ---
 
 ## Cara Pakai di Android (Termux)
@@ -38,6 +40,21 @@ Bot WhatsApp berbasis `@whiskeysockets/baileys` dan `ffmpeg` dengan dukungan log
    cd $HOME\BotWa
    npm start
    ```
+
+---
+
+## Pengembangan (TypeScript)
+
+Butuh Node.js 18+ untuk build dari source.
+
+```bash
+npm install        # instal semua dependensi (termasuk TypeScript)
+npm run build      # kompilasi src/*.ts -> dist/*.js
+npm run typecheck  # cek tipe tanpa menghasilkan file
+npm start          # jalankan bot dari dist/index.js
+```
+
+Saat mengubah file di `src/`, jalankan `npm run build` sebelum `npm start`.
 
 ---
 

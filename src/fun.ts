@@ -1,4 +1,10 @@
-const QUOTES = [
+import crypto from 'crypto';
+
+/**
+ * Kumpulan konten & utilitas hiburan untuk perintah-perintah bot.
+ */
+
+const QUOTES: string[] = [
     'Jangan menunggu waktu yang tepat, karena waktu tidak akan pernah benar-benar tepat. Mulai saja sekarang.',
     'Kegagalan bukan akhir dari segalanya, tapi guru terbaik sebelum keberhasilan.',
     'Sedikit kemajuan setiap hari jauh lebih baik daripada diam di tempat.',
@@ -6,14 +12,14 @@ const QUOTES = [
     'Orang sukses bukan yang tidak pernah gagal, tapi yang tidak pernah berhenti mencoba.'
 ];
 
-const PANTUNS = [
+const PANTUNS: string[] = [
     'Jalan-jalan ke Kota Baru,\nJangan lupa membeli duku.\nKalau kamu sedang ragu,\nIngatlah selalu ada doa untukmu.',
     'Pergi ke pasar membeli jamu,\nJamu diminum terasa hangat.\nWalau rintangan datang bertamu,\nTetaplah tersenyum dan semangat!',
     'Burung merpati terbang melayang,\nHinggap sebentar di pohon jati.\nJanganlah sedih janganlah bimbang,\nRezeki sudah ada yang mengatur pasti.',
     'Makan siang pakai ikan patin,\nMinumnya es kelapa muda.\nBekerja keras jangan lupa batin,\nAgar hidup tenang dan bahagia.'
 ];
 
-const FACTS = [
+const FACTS: string[] = [
     'Madu adalah satu-satunya makanan alami yang tidak pernah basi bahkan setelah ribuan tahun.',
     'Gurita memiliki tiga jantung dan darah berwarna biru.',
     'Kilat lima kali lebih panas daripada permukaan matahari.',
@@ -21,7 +27,7 @@ const FACTS = [
     'Sidik jari koala hampir identik dengan sidik jari manusia.'
 ];
 
-const KHODAMS = [
+const KHODAMS: string[] = [
     'Harimau Putih',
     'Naga Langit',
     'Macan Kumbang',
@@ -34,23 +40,74 @@ const KHODAMS = [
     'Biawak Cyber'
 ];
 
-export function randomItem(list) {
+const TRUTHS: string[] = [
+    'Siapa orang yang terakhir kamu kepoin di media sosial?',
+    'Apa hal paling memalukan yang pernah kamu lakukan di depan umum?',
+    'Pernahkah kamu pura-pura tidur biar nggak disuruh-suruh?',
+    'Apa kebohongan terbesar yang pernah kamu bilang ke temanmu?',
+    'Siapa di grup ini yang paling sering bikin kamu ketawa?'
+];
+
+const DARES: string[] = [
+    'Kirim voice note nyanyi lagu anak-anak ke grup ini!',
+    'Ganti foto profil WhatsApp kamu jadi foto paling kocak selama 1 jam.',
+    'Ketik "Aku ganteng/cantik banget hari ini" tanpa hapus sampai ada yang balas.',
+    'Kirim stiker paling random yang kamu punya sekarang!',
+    'Bilang "kangen" ke chat terakhir sebelum grup ini dan screenshot hasilnya.'
+];
+
+const GOMBALS: string[] = [
+    'Kamu tahu nggak bedanya kamu sama WiFi? Kalau WiFi nyambungin internet, kalau kamu nyambungin hidup aku.',
+    'Aku nggak butuh Google, soalnya semua yang aku cari ada di kamu.',
+    'Kalau kamu jadi kopi, aku rela begadang tiap malam.',
+    'Senyummu itu kayak charger, sekali lihat langsung penuh lagi semangatku.'
+];
+
+const RIDDLES: string[] = [
+    'Hewan apa yang paling hening? — *Semut* (se-mute)!',
+    'Kenapa pohon kelapa di depan rumah harus ditebang? — Soalnya kalau dicabut berat!',
+    'Ikan apa yang matanya banyak? — Ikan teri satu kilo!',
+    'Monyet apa yang suka maju mundur? — Monyet-rika baju!',
+    'Kota apa yang banyak bapak-bapaknya? — Purwo-daddy!'
+];
+
+const MAGIC_ANSWERS: string[] = [
+    'Ya, tentu saja! ✅',
+    'Tidak! ❌',
+    'Mungkin saja 🤔',
+    'Coba tanya lagi nanti 🔄',
+    'Pasti berhasil! 🔥',
+    'Sepertinya tidak 😅'
+];
+
+const MORSE_MAP: Record<string, string> = {
+    a: '.-', b: '-...', c: '-.-.', d: '-..', e: '.', f: '..-.',
+    g: '--.', h: '....', i: '..', j: '.---', k: '-.-', l: '.-..',
+    m: '--', n: '-.', o: '---', p: '.--.', q: '--.-', r: '.-.',
+    s: '...', t: '-', u: '..-', v: '...-', w: '.--', x: '-..-',
+    y: '-.--', z: '--..',
+    '0': '-----', '1': '.----', '2': '..---', '3': '...--', '4': '....-',
+    '5': '.....', '6': '-....', '7': '--...', '8': '---..', '9': '----.',
+    ' ': '/'
+};
+
+export function randomItem<T>(list: readonly T[]): T {
     return list[Math.floor(Math.random() * list.length)];
 }
 
-export function getRandomQuote() {
+export function getRandomQuote(): string {
     return `💬 *Quote Hari Ini:*\n"${randomItem(QUOTES)}"`;
 }
 
-export function getRandomPantun() {
+export function getRandomPantun(): string {
     return `📜 *Pantun:*\n${randomItem(PANTUNS)}`;
 }
 
-export function getRandomFact() {
+export function getRandomFact(): string {
     return `🧠 *Fakta Unik:*\n${randomItem(FACTS)}`;
 }
 
-export function checkKhodam(name) {
+export function checkKhodam(name: string): string {
     const clean = name.trim();
     if (!clean) return '❌ Masukkan nama! Contoh: `.khodam Budi`';
     let hash = 0;
@@ -61,7 +118,7 @@ export function checkKhodam(name) {
     return `🔮 *Cek Khodam*\n• Nama: *${clean}*\n• Khodam: *${khodam}*`;
 }
 
-export function checkJodoh(rawArgs) {
+export function checkJodoh(rawArgs: string): string {
     const parts = rawArgs.split('|').map((s) => s.trim()).filter(Boolean);
     if (parts.length < 2) {
         return '❌ Format salah! Contoh: `.cekjodoh Budi|Ani`';
@@ -77,7 +134,7 @@ export function checkJodoh(rawArgs) {
     return `💘 *Cek Jodoh*\n• ${a} ❤️ ${b}\n• Kecocokan: *${hash}%*\n• Status: ${ket}`;
 }
 
-export function safeCalculate(expr) {
+export function safeCalculate(expr: string): string {
     const cleaned = expr.replace(/\s+/g, '');
     if (!cleaned || !/^[0-9+\-*/().%]+$/.test(cleaned)) {
         return '❌ Ekspresi tidak valid! Gunakan angka & operator `+ - * / ( )`. Contoh: `.calc (12+8)*3`';
@@ -93,26 +150,17 @@ export function safeCalculate(expr) {
     }
 }
 
-const MAGIC_ANSWERS = [
-    'Ya, tentu saja! ✅',
-    'Tidak! ❌',
-    'Mungkin saja 🤔',
-    'Coba tanya lagi nanti 🔄',
-    'Pasti berhasil! 🔥',
-    'Sepertinya tidak 😅'
-];
-
-export function rollDice() {
+export function rollDice(): string {
     const val = Math.floor(Math.random() * 6) + 1;
     return `🎲 Dadu menunjukkan angka: *${val}*`;
 }
 
-export function flipCoin() {
+export function flipCoin(): string {
     const side = Math.random() < 0.5 ? 'Angka 🪙' : 'Gambar 🦅';
     return `🪙 Hasil lempar koin: *${side}*`;
 }
 
-export function pickRandomOption(rawArgs) {
+export function pickRandomOption(rawArgs: string): string {
     const opts = rawArgs.split('|').map((s) => s.trim()).filter(Boolean);
     if (opts.length < 2) {
         return '❌ Berikan minimal 2 pilihan dipisah `|`! Contoh: `.pilih Bakso|Mie Ayam|Sate`';
@@ -120,43 +168,43 @@ export function pickRandomOption(rawArgs) {
     return `🎯 Pilihan jatuh ke: *${randomItem(opts)}*`;
 }
 
-export function rateSomething(subject) {
+export function rateSomething(subject: string): string {
     const clean = subject.trim();
     if (!clean) return '❌ Masukkan sesuatu untuk dirating! Contoh: `.rate ketampananku`';
     const score = Math.floor(Math.random() * 101);
     return `⭐ Rating untuk *${clean}*: *${score}%*`;
 }
 
-export function askMagicShell(question) {
+export function askMagicShell(question: string): string {
     if (!question.trim()) return '❌ Tanyakan sesuatu! Contoh: `.apakah aku kaya`';
     return `🐚 *Kerang Ajaib:*\n${randomItem(MAGIC_ANSWERS)}`;
 }
 
-export function toAlayText(text) {
+export function toAlayText(text: string): string {
     if (!text.trim()) return '❌ Masukkan teks! Contoh: `.alay halo semuanya`';
-    const map = { a: '4', i: '1', e: '3', o: '0', s: '5', g: '9', t: '7' };
+    const map: Record<string, string> = { a: '4', i: '1', e: '3', o: '0', s: '5', g: '9', t: '7' };
     return text
         .split('')
         .map((c, idx) => map[c.toLowerCase()] || (idx % 2 === 0 ? c.toUpperCase() : c.toLowerCase()))
         .join('');
 }
 
-export function reverseText(text) {
+export function reverseText(text: string): string {
     if (!text.trim()) return '❌ Masukkan teks! Contoh: `.balik halo`';
     return text.split('').reverse().join('');
 }
 
-export function base64Encode(text) {
+export function base64Encode(text: string): string {
     if (!text) return '❌ Masukkan teks! Contoh: `.b64enc halo`';
     return Buffer.from(text, 'utf-8').toString('base64');
 }
 
-export function base64Decode(text) {
+export function base64Decode(text: string): string {
     if (!text.trim()) return '❌ Masukkan teks Base64! Contoh: `.b64dec aGFsbw==`';
     return Buffer.from(text.trim(), 'base64').toString('utf-8');
 }
 
-export function generatePassword(rawLen) {
+export function generatePassword(rawLen: string): string {
     const len = Math.min(64, Math.max(6, parseInt(rawLen, 10) || 12));
     const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$%&*';
     let pass = '';
@@ -166,7 +214,7 @@ export function generatePassword(rawLen) {
     return `🔐 *Password (${len} karakter):*\n\`${pass}\``;
 }
 
-export function getCurrentTimeText() {
+export function getCurrentTimeText(): string {
     const now = new Date();
     const wib = now.toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', dateStyle: 'full', timeStyle: 'medium' });
     const wita = now.toLocaleTimeString('id-ID', { timeZone: 'Asia/Makassar' });
@@ -174,67 +222,23 @@ export function getCurrentTimeText() {
     return `🕒 *Waktu Saat Ini:*\n• WIB: ${wib}\n• WITA: ${wita}\n• WIT: ${wit}`;
 }
 
-import crypto from 'crypto';
-
-const TRUTHS = [
-    'Siapa orang yang terakhir kamu kepoin di media sosial?',
-    'Apa hal paling memalukan yang pernah kamu lakukan di depan umum?',
-    'Pernahkah kamu pura-pura tidur biar nggak disuruh-suruh?',
-    'Apa kebohongan terbesar yang pernah kamu bilang ke temanmu?',
-    'Siapa di grup ini yang paling sering bikin kamu ketawa?'
-];
-
-const DARES = [
-    'Kirim voice note nyanyi lagu anak-anak ke grup ini!',
-    'Ganti foto profil WhatsApp kamu jadi foto paling kocak selama 1 jam.',
-    'Ketik "Aku ganteng/cantik banget hari ini" tanpa hapus sampai ada yang balas.',
-    'Kirim stiker paling random yang kamu punya sekarang!',
-    'Bilang "kangen" ke chat terakhir sebelum grup ini dan screenshot hasilnya.'
-];
-
-const GOMBALS = [
-    'Kamu tahu nggak bedanya kamu sama WiFi? Kalau WiFi nyambungin internet, kalau kamu nyambungin hidup aku.',
-    'Aku nggak butuh Google, soalnya semua yang aku cari ada di kamu.',
-    'Kalau kamu jadi kopi, aku rela begadang tiap malam.',
-    'Senyummu itu kayak charger, sekali lihat langsung penuh lagi semangatku.'
-];
-
-const RIDDLES = [
-    'Hewan apa yang paling hening? — *Semut* (se-mute)!',
-    'Kenapa pohon kelapa di depan rumah harus ditebang? — Soalnya kalau dicabut berat!',
-    'Ikan apa yang matanya banyak? — Ikan teri satu kilo!',
-    'Monyet apa yang suka maju mundur? — Monyet-rika baju!',
-    'Kota apa yang banyak bapak-bapaknya? — Purwo-daddy!'
-];
-
-const MORSE_MAP = {
-    a: '.-', b: '-...', c: '-.-.', d: '-..', e: '.', f: '..-.',
-    g: '--.', h: '....', i: '..', j: '.---', k: '-.-', l: '.-..',
-    m: '--', n: '-.', o: '---', p: '.--.', q: '--.-', r: '.-.',
-    s: '...', t: '-', u: '..-', v: '...-', w: '.--', x: '-..-',
-    y: '-.--', z: '--..',
-    '0': '-----', '1': '.----', '2': '..---', '3': '...--', '4': '....-',
-    '5': '.....', '6': '-....', '7': '--...', '8': '---..', '9': '----.',
-    ' ': '/'
-};
-
-export function generateUuid() {
+export function generateUuid(): string {
     return `🆔 *UUID v4:*\n\`${crypto.randomUUID()}\``;
 }
 
-export function hashText(text) {
+export function hashText(text: string): string {
     if (!text) return '❌ Masukkan teks! Contoh: `.hash rahasia`';
     const sha256 = crypto.createHash('sha256').update(text, 'utf-8').digest('hex');
     const md5 = crypto.createHash('md5').update(text, 'utf-8').digest('hex');
     return `🔐 *Hash:*\n• MD5: \`${md5}\`\n• SHA256: \`${sha256}\``;
 }
 
-export function textToHex(text) {
+export function textToHex(text: string): string {
     if (!text) return '❌ Masukkan teks! Contoh: `.hex halo`';
     return Buffer.from(text, 'utf-8').toString('hex');
 }
 
-export function hexToText(hex) {
+export function hexToText(hex: string): string {
     const clean = hex.replace(/\s+/g, '');
     if (!clean || !/^[0-9a-fA-F]+$/.test(clean) || clean.length % 2 !== 0) {
         return '❌ Format Hex tidak valid! Contoh: `.unhex 68616c6f`';
@@ -242,14 +246,14 @@ export function hexToText(hex) {
     return Buffer.from(clean, 'hex').toString('utf-8');
 }
 
-export function textToBinary(text) {
+export function textToBinary(text: string): string {
     if (!text) return '❌ Masukkan teks! Contoh: `.bin hai`';
     return Array.from(Buffer.from(text, 'utf-8'))
         .map((b) => b.toString(2).padStart(8, '0'))
         .join(' ');
 }
 
-export function binaryToText(bin) {
+export function binaryToText(bin: string): string {
     const parts = bin.trim().split(/\s+/).filter(Boolean);
     if (!parts.length || parts.some((p) => !/^[01]{1,8}$/.test(p))) {
         return '❌ Format Biner tidak valid! Contoh: `.unbin 01101000 01101001`';
@@ -257,7 +261,7 @@ export function binaryToText(bin) {
     return Buffer.from(parts.map((p) => parseInt(p, 2))).toString('utf-8');
 }
 
-export function textToMorse(text) {
+export function textToMorse(text: string): string {
     if (!text.trim()) return '❌ Masukkan teks! Contoh: `.morse sos`';
     return text
         .toLowerCase()
@@ -266,7 +270,7 @@ export function textToMorse(text) {
         .join(' ');
 }
 
-export function countTextStats(text) {
+export function countTextStats(text: string): string {
     if (!text) return '❌ Masukkan teks! Contoh: `.count halo dunia`';
     const chars = text.length;
     const words = text.trim() ? text.trim().split(/\s+/).length : 0;
@@ -274,7 +278,7 @@ export function countTextStats(text) {
     return `📊 *Statistik Teks:*\n• Karakter: *${chars}*\n• Kata: *${words}*\n• Baris: *${lines}*`;
 }
 
-export function toSlug(text) {
+export function toSlug(text: string): string {
     if (!text.trim()) return '❌ Masukkan teks! Contoh: `.slug Judul Artikel Baru!`';
     return text
         .toLowerCase()
@@ -284,17 +288,17 @@ export function toSlug(text) {
         .replace(/-+/g, '-');
 }
 
-export function formatJsonText(text) {
+export function formatJsonText(text: string): string {
     if (!text.trim()) return '❌ Masukkan JSON! Contoh: `.json {"a":1,"b":2}`';
     try {
-        const parsed = JSON.parse(text);
+        const parsed: unknown = JSON.parse(text);
         return '```json\n' + JSON.stringify(parsed, null, 2) + '\n```';
     } catch (e) {
-        return `❌ JSON tidak valid: ${e.message}`;
+        return `❌ JSON tidak valid: ${(e as Error).message}`;
     }
 }
 
-export function playSuit(choice) {
+export function playSuit(choice: string): string {
     const user = choice.trim().toLowerCase();
     const valid = ['batu', 'gunting', 'kertas'];
     if (!valid.includes(user)) {
@@ -314,7 +318,7 @@ export function playSuit(choice) {
     return `✊✌️🖐️ *Suit*\n• Kamu: *${user}*\n• Bot: *${bot}*\n• Hasil: *${result}*`;
 }
 
-export function randomNumber(rawArgs) {
+export function randomNumber(rawArgs: string): string {
     const nums = rawArgs.trim().split(/\s+/).map((n) => parseInt(n, 10)).filter((n) => !Number.isNaN(n));
     let min = 1;
     let max = 100;
@@ -328,18 +332,18 @@ export function randomNumber(rawArgs) {
     return `🎰 Angka acak (${min}–${max}): *${val}*`;
 }
 
-export function getRandomTruth() {
+export function getRandomTruth(): string {
     return `🤫 *Truth:*\n${randomItem(TRUTHS)}`;
 }
 
-export function getRandomDare() {
+export function getRandomDare(): string {
     return `🔥 *Dare:*\n${randomItem(DARES)}`;
 }
 
-export function getRandomGombal() {
+export function getRandomGombal(): string {
     return `💘 *Gombalan:*\n${randomItem(GOMBALS)}`;
 }
 
-export function getRandomRiddle() {
+export function getRandomRiddle(): string {
     return `🧩 *Tebak-Tebakan:*\n${randomItem(RIDDLES)}`;
 }
